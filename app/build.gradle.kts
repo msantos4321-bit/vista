@@ -74,7 +74,7 @@ dependencies {
 
     // Lee YouTube sin cuenta y sin anuncios (misma librería que usa NewPipe)
     // v0.27.1 (10 nov 2026): trae los arreglos de «n-sig» de octubre; sin ellos YouTube baja la velocidad y el video se traba
-    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:65cabc2ba5216ee871ace4a9963c08bdbf5d5dc0")
 
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
