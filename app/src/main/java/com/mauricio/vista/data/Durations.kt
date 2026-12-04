@@ -38,13 +38,21 @@ object Durations {
     /** Canales ya revisados en esta sesión (para no volver a pedirlos si un video no salió en su pestaña). */
     private val triedChannels = ConcurrentHashMap<String, Long>()
 
+    private val loaded = kotlinx.coroutines.CompletableDeferred<Unit>()
+
+    /** Se lee en segundo plano para no retrasar la apertura de la app. */
     fun init(ctx: Context) {
-        file = File(ctx.filesDir, "duraciones.json")
-        runCatching {
-            val o = JSONObject(file!!.readText())
-            o.keys().forEach { k -> map[k] = o.optLong(k) }
-        }
-        _all.value = HashMap(map)
+        val f = File(ctx.filesDir, "duraciones.json")
+        file = f
+        Thread({
+            try {
+                runCatching {
+                    val o = JSONObject(f.readText())
+                    o.keys().forEach { k -> map.putIfAbsent(k, o.optLong(k)) }
+                }
+                _all.value = HashMap(map)
+            } finally { loaded.complete(Unit) }
+        }, "vista-duraciones").apply { priority = Thread.MIN_PRIORITY }.start()
     }
 
     fun of(v: Video): Long = if (v.duration != 0L) v.duration else map[v.id] ?: 0L
@@ -67,7 +75,7 @@ object Durations {
     }
 
     /** Completa la duración de los videos más nuevos que no la tienen ([maxChannels] canales por vez). */
-    suspend fun fill(videos: List<Video>, maxChannels: Int) { lock.withLock {
+    suspend fun fill(videos: List<Video>, maxChannels: Int) { loaded.await(); lock.withLock {
         val now = System.currentTimeMillis()
         val missing = videos.asSequence()
             .filter { !it.short && !it.live && it.duration == 0L && !map.containsKey(it.id) }

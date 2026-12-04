@@ -1,5 +1,7 @@
 package com.mauricio.vista.data
 
+import java.io.File
+
 import android.content.Context
 import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +35,11 @@ object Store {
     private val histDirty = java.util.concurrent.atomic.AtomicBoolean(false)
     private fun saveHistoryLater() {
         if (histDirty.getAndSet(true)) return
-        writer.execute { histDirty.set(false); runCatching { writeArr("history", _history.value.map { it.toJson() }) } }
+        val file = File(dir, "history.json")
+        writer.execute {
+            histDirty.set(false)
+            runCatching { val a = JSONArray(); _history.value.forEach { a.put(it.toJson()) }; atomicWrite(file, a.toString()) }
+        }
     }
 
     private val _later = MutableStateFlow<List<Video>>(emptyList())
@@ -52,20 +58,49 @@ object Store {
         gp = ctx.getSharedPreferences("vista", Context.MODE_PRIVATE)
         // Cada perfil guarda lo suyo; el perfil principal usa el archivo de siempre
         sp = ctx.getSharedPreferences(Profiles.prefsName(), Context.MODE_PRIVATE)
+        dir = Profiles.dir(ctx)
         _subs.value = readList("subs") { Chan.fromJson(it) }
         setHistory(readList("history") { Watched.fromJson(it) })
         _later.value = readList("later") { Video.fromJson(it) }
         _searches.value = runCatching { JSONArray(sp.getString("searches", "[]")).let { a -> List(a.length()) { a.getString(it) } } }.getOrDefault(emptyList())
     }
 
+    /**
+     * Las listas grandes (canales, historial, ver después) van en archivos propios.
+     * Antes iban dentro de las preferencias de Android: cada cambio reescribía todo (cientos de KB)
+     * y al salir de la app Android esperaba a que terminara en el hilo de la pantalla → se congelaba y se cerraba.
+     */
+    private lateinit var dir: File
+    private val pendingWrites = java.util.concurrent.ConcurrentHashMap<String, String>()
+
     private fun <T> readList(key: String, f: (org.json.JSONObject) -> T): List<T> = runCatching {
-        val a = JSONArray(sp.getString(key, "[]"))
+        val file = File(dir, "$key.json")
+        val txt = if (file.exists()) file.readText() else {
+            // Primera vez con esta versión: se pasa de las preferencias al archivo y se borra de ahí
+            val old = sp.getString(key, null)
+            if (old != null) {
+                val target = file
+                writer.execute { runCatching { atomicWrite(target, old); sp.edit().remove(key).commit() } }
+            }
+            old ?: "[]"
+        }
+        val a = JSONArray(txt)
         List(a.length()) { f(a.getJSONObject(it)) }
     }.getOrDefault(emptyList())
 
     private fun writeArr(key: String, list: List<org.json.JSONObject>) {
         val a = JSONArray(); list.forEach { a.put(it) }
-        sp.edit().putString(key, a.toString()).apply()
+        val file = File(dir, "$key.json")
+        // Si hay varias escrituras seguidas, solo se escribe la última
+        pendingWrites[file.path] = a.toString()
+        writer.execute { pendingWrites.remove(file.path)?.let { txt -> runCatching { atomicWrite(file, txt) } } }
+    }
+
+    /** Escribe a un archivo temporal y luego lo cambia de nombre: si se va la luz no queda a medias. */
+    private fun atomicWrite(f: File, txt: String) {
+        val tmp = File(f.parentFile, f.name + ".tmp")
+        tmp.writeText(txt)
+        if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
     }
 
     // ------------------------------------------------------------------
@@ -267,7 +302,7 @@ object Store {
     /** Detalle del último error (para mandármelo y saber qué pasó). */
     var lastError: String
         get() = gp.getString("lastError", "") ?: ""
-        set(v) { gp.edit().putString("lastError", v.take(6000)).commit() }
+        set(v) { gp.edit().putString("lastError", v.take(6000)).apply() }
 
     /** ¿La app se cerró sola hace poco? (al abrir se ofrece actualizar antes de cargar todo) */
     fun crashedRecently(): Boolean = System.currentTimeMillis() - gp.getLong("crashAt", 0) < 10 * 60_000

@@ -64,24 +64,42 @@ object Feed {
         }.asCoroutineDispatcher()
     }
 
+    /** Lo guardado se lee en segundo plano (antes trababa la apertura de la app); revisar espera a que termine. */
+    @Volatile private var loaded = kotlinx.coroutines.CompletableDeferred<Unit>()
+
     fun init(ctx: Context) {
-        cache = File(Profiles.dir(ctx), "feed.json")
+        val file = File(Profiles.dir(ctx), "feed.json")
+        cache = file
         chans.clear(); _videos.value = emptyList(); _state.value = State.Empty; lastUpload = emptyMap()
+        val done = kotlinx.coroutines.CompletableDeferred<Unit>()
+        loaded = done
+        bg.launch(Dispatchers.IO) {
+            try { load(file) } finally { done.complete(Unit) }
+        }
+    }
+
+    private fun load(file: File) {
+        val local = HashMap<String, ChanFeed>()
+        var last: Map<String, Long> = emptyMap()
         runCatching {
-            val o = JSONObject(cache.readText())
+            val o = JSONObject(file.readText())
             val c = o.optJSONObject("c")
             if (c != null) {
                 c.keys().forEach { k ->
                     val e = c.getJSONObject(k); val a = e.getJSONArray("v")
-                    chans[k] = ChanFeed(e.optLong("at"), List(a.length()) { Video.fromJson(a.getJSONObject(it)) })
+                    local[k] = ChanFeed(e.optLong("at"), List(a.length()) { Video.fromJson(a.getJSONObject(it)) })
                 }
             } else o.optJSONArray("v")?.let { a ->
                 // Formato anterior (una sola lista): se reparte por canal y se revisa todo otra vez
                 List(a.length()) { Video.fromJson(a.getJSONObject(it)) }.groupBy { Store.channelKey(it.channelUrl) }
-                    .forEach { (k, l) -> chans[k] = ChanFeed(0L, l) }
+                    .forEach { (k, l) -> local[k] = ChanFeed(0L, l) }
             }
-            o.optJSONObject("last")?.let { l -> lastUpload = l.keys().asSequence().associateWith { k -> l.optLong(k) } }
+            o.optJSONObject("last")?.let { l -> last = l.keys().asSequence().associateWith { k -> l.optLong(k) } }
         }
+        // Si mientras tanto se cambió de perfil, esto ya no sirve
+        if (cache != file) return
+        local.forEach { (k, v) -> chans.putIfAbsent(k, v) }
+        lastUpload = last + lastUpload
         rebuild()
     }
 
@@ -143,7 +161,7 @@ object Feed {
      * Revisa los canales que ya toca revisar (o todos con [force]).
      * Lo nuevo aparece en pantalla mientras se sigue revisando.
      */
-    suspend fun refresh(force: Boolean = false): Unit = withContext(Dispatchers.Default) { lock.withLock {
+    suspend fun refresh(force: Boolean = false): Unit = withContext(Dispatchers.Default) { loaded.await(); lock.withLock {
         if (Store.subs.value.isEmpty()) { _videos.value = emptyList(); _state.value = State.Empty; return@withLock }
         resolveHandles()
         val subs = Store.subs.value

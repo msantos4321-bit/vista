@@ -200,6 +200,9 @@ fun App() {
     val mini = playerMini.value && !DeviceUi.isTv
     BackHandler(enabled = (player == null || mini) && (stack.size > 1 || top != Route.Home)) { nav.back() }
     LaunchedEffect(mini, player) { PlayerState.mini = mini && player != null }
+    LaunchedEffect(top, player, mini) {
+        com.mauricio.vista.data.Reporter.screen = (if (player != null && !mini) "reproductor " else "") + top.javaClass.simpleName
+    }
 
     // El mismo reproductor se mueve entre pantalla grande y mini sin cortarse
     val playerContent = remember(player) {

@@ -11,6 +11,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -72,31 +73,49 @@ object Recs {
     private var builtAt = 0L
     private var builtFrom = ""
 
+    /** Trabajo de las recomendaciones: siempre fuera del hilo de la pantalla. */
+    private val work = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+    @Volatile private var loaded = kotlinx.coroutines.CompletableDeferred<Unit>()
+
     fun init(ctx: Context) {
-        relFile = File(Profiles.dir(ctx), "relacionados.json")
-        topicFile = File(Profiles.dir(ctx), "temas.json")
+        val rf = File(Profiles.dir(ctx), "relacionados.json")
+        val tf = File(Profiles.dir(ctx), "temas.json")
+        relFile = rf; topicFile = tf
         synchronized(related) { related.clear() }
         synchronized(topicCache) { topicCache.clear() }
         _topicRows.value = emptyMap(); builtAt = 0; builtFrom = ""
-        runCatching {
-            val o = JSONObject(relFile.readText())
-            o.keys().forEach { k ->
-                val e = o.getJSONObject(k)
-                val a = e.getJSONArray("v")
-                related[k] = e.optLong("at") to List(a.length()) { Video.fromJson(a.getJSONObject(it)) }
-            }
+        _forYou.value = emptyList(); _channels.value = emptyList()
+        val done = kotlinx.coroutines.CompletableDeferred<Unit>()
+        loaded = done
+        // Se lee en segundo plano (antes retrasaba la apertura de la app)
+        work.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val rel = LinkedHashMap<String, Pair<Long, List<Video>>>()
+                val top = HashMap<String, Pair<Long, List<Video>>>()
+                runCatching {
+                    val o = JSONObject(rf.readText())
+                    o.keys().forEach { k ->
+                        val e = o.getJSONObject(k); val a = e.getJSONArray("v")
+                        rel[k] = e.optLong("at") to List(a.length()) { Video.fromJson(a.getJSONObject(it)) }
+                    }
+                }
+                runCatching {
+                    val o = JSONObject(tf.readText())
+                    o.keys().forEach { k ->
+                        val e = o.getJSONObject(k); val a = e.getJSONArray("v")
+                        top[k] = e.optLong("at") to List(a.length()) { Video.fromJson(a.getJSONObject(it)) }
+                    }
+                }
+                if (relFile != rf) return@launch
+                synchronized(related) { rel.forEach { (k, v) -> related.putIfAbsent(k, v) } }
+                synchronized(topicCache) { top.forEach { (k, v) -> topicCache.putIfAbsent(k, v) }; _topicRows.value = topicCache.mapValues { it.value.second } }
+                compute()
+            } finally { done.complete(Unit) }
         }
-        runCatching {
-            val o = JSONObject(topicFile.readText())
-            o.keys().forEach { k ->
-                val e = o.getJSONObject(k)
-                val a = e.getJSONArray("v")
-                topicCache[k] = e.optLong("at") to List(a.length()) { Video.fromJson(a.getJSONObject(it)) }
-            }
-            _topicRows.value = topicCache.mapValues { it.value.second }
-        }
-        compute()
     }
+
+    /** Recalcula «Para ti» en segundo plano (por ejemplo, al cerrar un video). */
+    fun computeSoon() { work.launch { runCatching { compute() } } }
 
     /** Guarda los relacionados de un video que se acaba de abrir (los trae el reproductor gratis). */
     fun remember(videoId: String, list: List<Video>) {
@@ -104,12 +123,21 @@ object Recs {
         synchronized(related) {
             related.remove(videoId)
             related[videoId] = System.currentTimeMillis() to list.take(25)
-            while (related.size > 80) related.remove(related.keys.first())
+            while (related.size > 120) related.remove(related.keys.first())
         }
         saveRelated()
     }
 
+    private val saving = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** Se guarda en segundo plano (antes se hacía en el hilo de la pantalla cada vez que se abría un video). */
     private fun saveRelated() {
+        if (saving.getAndSet(true)) return
+        val file = relFile
+        work.launch(kotlinx.coroutines.Dispatchers.IO) { saving.set(false); if (relFile == file) saveRelatedNow() }
+    }
+
+    private fun saveRelatedNow() {
         runCatching {
             val o = JSONObject()
             synchronized(related) {
@@ -123,7 +151,7 @@ object Recs {
     }
 
     /** Renueva todo: baja los relacionados que falten y vuelve a calcular. */
-    suspend fun refresh(force: Boolean = false) { lock.withLock {
+    suspend fun refresh(force: Boolean = false): Unit = withContext(kotlinx.coroutines.Dispatchers.Default) { loaded.await(); lock.withLock {
         val hist = Store.history.value.take(30)
         val sig = hist.take(12).joinToString { it.video.id } + Store.settingsTick.value
         if (!force && sig == builtFrom && System.currentTimeMillis() - builtAt < 30 * 60_000) return@withLock
@@ -131,7 +159,7 @@ object Recs {
         val missing = hist.take(15).map { it.video }.filter { v ->
             val r = synchronized(related) { related[v.id] }
             r == null || System.currentTimeMillis() - r.first > 3 * 86_400_000L
-        }.take(if (lightMode) 2 else 4)
+        }.take(if (lightMode) 3 else 5)
         // De uno en uno, en fondo, y nunca mientras se está viendo un video
         withContext(Net.background) {
             for (v in missing) {
@@ -271,12 +299,14 @@ object Recs {
         val a = forYou.filter(::ok); val b = subsRec.filter(::ok); val c = general.filter(::ok)
         val out = ArrayList<Video>(); val ids = HashSet<String>()
         var i = 0; var j = 0; var k = 0
-        // Patrón: 2 parecidos a lo que ves, 1 de tus canales, 1 general
-        while ((i < a.size || j < b.size || k < c.size) && out.size < limit) {
-            repeat(2) { while (i < a.size) { val v = a[i++]; if (ids.add(v.id)) { out += v; break } } }
-            while (j < b.size) { val v = b[j++]; if (ids.add(v.id)) { out += v; break } }
-            while (k < c.size) { val v = c[k++]; if (ids.add(v.id)) { out += v; break } }
+        // Patrón: 3 parecidos a lo que ves y 2 de tus canales. Lo general (temas y tendencias) solo rellena al final:
+        // antes salía 1 de cada 4 y hacía sentir las recomendaciones genéricas.
+        while ((i < a.size || j < b.size) && out.size < limit) {
+            repeat(3) { while (i < a.size) { val v = a[i++]; if (ids.add(v.id)) { out += v; break } } }
+            repeat(2) { while (j < b.size) { val v = b[j++]; if (ids.add(v.id)) { out += v; break } } }
         }
+        val minimum = minOf(limit, 30)
+        while (out.size < minimum && k < c.size) { val v = c[k++]; if (ids.add(v.id)) out += v }
         return out
     }
 

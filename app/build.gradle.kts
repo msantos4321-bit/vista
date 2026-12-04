@@ -20,8 +20,10 @@ android {
 
     buildTypes {
         release {
-            // Sin reducir código: la librería de YouTube usa reflexión y así no se rompe nada
-            isMinifyEnabled = false
+            // Código optimizado (R8): la pantalla corre más fluida, sobre todo en teles lentas.
+            // La librería de YouTube y su motor de JavaScript se dejan completos (usan reflexión): ver proguard-rules.pro.
+            // La compilación prueba la app en un emulador antes de publicar.
+            isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // La firma se hace en GitHub con la llave guardada como secreto (nunca en el código)
             signingConfig = null
@@ -71,7 +73,8 @@ dependencies {
     implementation("androidx.media3:media3-session:$media3")
 
     // Lee YouTube sin cuenta y sin anuncios (misma librería que usa NewPipe)
-    implementation("com.github.TeamNewPipe:NewPipeExtractor:65cabc2ba5216ee871ace4a9963c08bdbf5d5dc0")
+    // v0.27.1 (10 nov 2026): trae los arreglos de «n-sig» de octubre; sin ellos YouTube baja la velocidad y el video se traba
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")
 
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")

@@ -140,7 +140,8 @@ object Yt {
     fun prefetch(url: String) {
         val key = videoId(url) ?: return
         if (streamCache.containsKey(key) || inflight.containsKey(key)) return
-        prefetchJob?.cancel()
+        // Una a la vez: cancelar no detiene la carga ya empezada, y en la tele se amontonaban y trababan todo
+        if (prefetchJob?.isActive == true) return
         prefetchJob = loadScope.launch(Net.background) { runCatching { stream(url) } }
     }
 

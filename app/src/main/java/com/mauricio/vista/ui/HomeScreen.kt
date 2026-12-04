@@ -136,8 +136,25 @@ private fun buildRows(): List<HomeRow> {
     val tick by Store.settingsTick.collectAsState()
     val kiosk = HomeData.rows.toMap()
     val kids = com.mauricio.vista.data.Profiles.isKids
-    // Se arma solo cuando cambian los datos (antes se rearmaba cada vez que se movía el control)
-    return remember(feed, history, later, forYou, chans, topics, tick, kiosk) {
+    // Se arma en segundo plano (no en el hilo de la pantalla) y solo cuando cambian los datos.
+    // Se guarda la última: al regresar de un video, Inicio aparece al instante.
+    val pid = com.mauricio.vista.data.Profiles.current.value.id
+    val rows by androidx.compose.runtime.produceState(lastHomeRows.takeIf { lastHomeFor == pid }.orEmpty(), feed, history, later, forYou, chans, topics, tick, kiosk) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { makeRows(feed, history, later, forYou, chans, topics, kiosk, kids) }
+        lastHomeRows = value; lastHomeFor = pid
+    }
+    return rows
+}
+
+/** Última versión de las filas de Inicio (para enseñarlas al instante al volver). */
+private var lastHomeRows: List<HomeRow> = emptyList()
+private var lastHomeFor = ""
+
+private fun makeRows(
+    feed: List<Video>, history: List<com.mauricio.vista.data.Watched>, later: List<Video>, forYou: List<Video>,
+    chans: List<Recs.Suggested>, topics: Map<String, List<Video>>, kiosk: Map<String, List<Video>>, kids: Boolean,
+): List<HomeRow> {
+    return run {
         val out = ArrayList<HomeRow>()
         val cont = history.filter { !it.finished && it.posMs > 15_000 }.take(20)
         if (cont.isNotEmpty()) out += HomeRow("cont", "Continuar viendo", cont.map { it.video }, cont.associate { it.video.id to it.progress })
@@ -251,6 +268,8 @@ private fun HeroInfo(hero: HeroState, fallback: Video?) {
 // ======================================================================
 // Celular: estilo YouTube, con temas arriba
 // ======================================================================
+private var lastPhoneMix: List<Video> = emptyList()
+
 @Composable
 private fun PhoneHome() {
     val nav = LocalNav.current
@@ -271,9 +290,13 @@ private fun PhoneHome() {
     // «Para ti»: como YouTube, mezcla lo parecido a lo que ves, lo mejor de tus canales y lo popular de tus temas
     val kiosk = HomeData.rows.toMap()
     val lastWatched = history.firstOrNull()?.video?.id
-    val mixed = remember(forYou, feed, topicRows, kiosk, lastWatched, tick) {
-        val general = if (com.mauricio.vista.data.Profiles.isKids) emptyList() else generalMix(topics, topicRows, kiosk)
-        Recs.homeMix(forYou.clean(), Recs.fromSubs(feed, 50), general)
+    val mixed by androidx.compose.runtime.produceState(lastPhoneMix, forYou, feed, topicRows, kiosk, lastWatched, tick) {
+        val kids = com.mauricio.vista.data.Profiles.isKids
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val general = if (kids) emptyList() else generalMix(topics, topicRows, kiosk)
+            Recs.homeMix(forYou.clean(), Recs.fromSubs(feed, 50), general)
+        }
+        lastPhoneMix = value
     }
     val list = when {
         tab == "foryou" -> mixed

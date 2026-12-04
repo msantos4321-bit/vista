@@ -334,7 +334,7 @@ fun PlayerScreen(start: Video, queue: List<Video>, startAudioOnly: Boolean, mini
             if (!tv) com.mauricio.vista.player.Media.release(ctx)
             com.mauricio.vista.data.Recs.playing = false
             // Lo que acabas de ver cambia «Para ti» al instante (con lo que ya está guardado, sin bajar nada)
-            runCatching { com.mauricio.vista.data.Recs.compute() }
+            com.mauricio.vista.data.Recs.computeSoon()
             PlayerState.playing = false
             DeviceUi.setPlaying(false)
         }

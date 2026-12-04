@@ -24,6 +24,7 @@ import com.mauricio.vista.ui.incomingLink
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent?.getBooleanExtra("vista_selftest", false) == true) com.mauricio.vista.data.SelfTest.run()
         DeviceUi.init(this)
         if (!DeviceUi.isTv) enableEdgeToEdge()
         com.mauricio.vista.ui.C.apply(Store.theme)

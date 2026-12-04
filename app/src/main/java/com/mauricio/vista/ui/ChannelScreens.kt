@@ -180,15 +180,23 @@ fun SubsScreen() {
     val history by Store.history.collectAsState()
     val tick by Store.settingsTick.collectAsState()
     // Lo más nuevo primero (ya viene ordenado por fecha), sin repetidos ni lo que marcaste «No me interesa»
-    val recent = remember(feed, tick) {
-        val hidden = Store.hiddenVideos
-        feed.filter { it.id !in hidden && !(Store.hideShorts && it.short) }
-    }
     val lastWatched = history.firstOrNull()?.video?.id
-    val recommended = remember(feed, lastWatched, tick) { com.mauricio.vista.data.Recs.fromSubs(feed) }
-    val list = if (mode == "rec") recommended else recent
-    // En «Más recientes»: separadores Hoy / Ayer / Esta semana…
-    val headers = remember(list, mode) { if (mode == "rec") emptyMap() else dayHeaders(list) }
+    // Todo se calcula en segundo plano (con 1500 videos trababa la tele al entrar)
+    val shown by androidx.compose.runtime.produceState(lastSubsView?.takeIf { it.mode == mode } ?: SubsView("", emptyList(), emptyMap()), feed, lastWatched, tick, mode) {
+        val m = mode
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            if (m == "rec") SubsView(m, com.mauricio.vista.data.Recs.fromSubs(feed), emptyMap())
+            else {
+                val hidden = Store.hiddenVideos
+                val l = feed.filter { it.id !in hidden && !(Store.hideShorts && it.short) }
+                // En «Más recientes»: separadores Hoy / Ayer / Esta semana…
+                SubsView(m, l, dayHeaders(l))
+            }
+        }
+        lastSubsView = value
+    }
+    val list = shown.list
+    val headers = shown.headers
     val tv = DeviceUi.isTv
 
     if (subs.isEmpty()) {
@@ -241,7 +249,7 @@ fun SubsScreen() {
                 Spacer(Modifier.height(if (tv) 4.dp else 12.dp))
             }
         }
-        if (list.isEmpty() && st !is Feed.State.Loading) item(span = { GridItemSpan(cols) }) {
+        if (list.isEmpty() && shown.mode == mode && st !is Feed.State.Loading) item(span = { GridItemSpan(cols) }) {
             EmptyHint(if (mode == "rec") "Nada nuevo por recomendar" else "Sin videos nuevos", "Cuando tus canales suban algo aparecerá aquí.")
         }
         list.forEachIndexed { i, v ->
@@ -256,6 +264,9 @@ fun SubsScreen() {
     }
     RestoreFocus(mem, first)
 }
+
+private class SubsView(val mode: String, val list: List<Video>, val headers: Map<Int, String>)
+private var lastSubsView: SubsView? = null
 
 /** Fecha de cada grupo: el índice donde empieza → «Hoy», «Ayer», «Esta semana», «Este mes», «Antes». */
 private fun dayHeaders(list: List<Video>): Map<Int, String> {

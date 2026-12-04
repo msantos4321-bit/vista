@@ -24,12 +24,14 @@ class VistaApp : Application(), ImageLoaderFactory {
                         android.util.Log.getStackTraceString(e)).take(6000),
                 ).putLong("crashAt", System.currentTimeMillis()).commit()
             }
+            com.mauricio.vista.data.Reporter.crashNow(t.name, e)
             prev?.uncaughtException(t, e)
         }
         Yt.init()
         com.mauricio.vista.data.Profiles.init(this)
         Store.init(this)
         com.mauricio.vista.data.License.init(this)
+        com.mauricio.vista.data.Reporter.init(this)
         com.mauricio.vista.data.Durations.init(this)
         Feed.init(this)
         com.mauricio.vista.data.Recs.init(this)
