@@ -13,6 +13,22 @@ object SelfTest {
 
     fun run() {
         Thread({
+            // 1) Motor de JavaScript (lo usa YouTube para descifrar las ligas de video)
+            try {
+                val r = org.schabi.newpipe.extractor.utils.JavaScript.run("function f(a){return a.split('').reverse().join('')}", "f", "abc")
+                Log.i(TAG, if (r == "cba") "OK javascript" else "ROTO javascript devolvió $r")
+            } catch (e: Throwable) { Log.e(TAG, "ROTO javascript " + Log.getStackTraceString(e).take(3000)) }
+            // 2) Parámetro «n» (si no se descifra, YouTube baja la velocidad y el video se traba)
+            try {
+                val tn = System.currentTimeMillis()
+                val inUrl = "https://rr1---sn-abc.googlevideo.com/videoplayback?expire=1&n=AbCdEfGhIjKlMnOp&mime=audio"
+                val out = org.schabi.newpipe.extractor.services.youtube.YoutubeJavaScriptPlayerManager.getUrlWithThrottlingParameterDeobfuscated("aqz-KE-bpKQ", inUrl)
+                val n = Regex("[?&]n=([^&]+)").find(out)?.groupValues?.get(1)
+                Log.i(TAG, (if (n != null && n != "AbCdEfGhIjKlMnOp") "OK nsig " else "NSIG sin descifrar ") + "n=$n · ${System.currentTimeMillis() - tn} ms")
+            } catch (e: Throwable) {
+                val broken = generateSequence(e) { it.cause }.any { it is LinkageError || it is ClassNotFoundException || it is ExceptionInInitializerError }
+                Log.e(TAG, (if (broken) "ROTO nsig " else "NSIG error ") + generateSequence(e) { it.cause }.joinToString(" <- ") { it.javaClass.name + ": " + it.message?.take(200) })
+            }
             val t0 = System.currentTimeMillis()
             try {
                 val info = StreamInfo.getInfo(ServiceList.YouTube, Yt.watchUrl("aqz-KE-bpKQ"))

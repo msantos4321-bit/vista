@@ -26,6 +26,7 @@ if ! adb shell pidof com.mauricio.vista >/dev/null; then echo "::error::La app n
 if grep -q "VistaSelfTest.*ROTO" "$T/logcat.txt"; then
   echo "::error::La librería de YouTube no funciona con el código optimizado"; grep -A30 "ROTO" "$T/logcat.txt" | head -40 | while IFS= read -r l; do echo "::error::$l"; done; FAIL=1
 fi
-grep "VistaSelfTest.*OK\|VistaSelfTest.*RED" "$T/logcat.txt" | head -3 | while IFS= read -r l; do echo "::notice::$l"; done
+grep "VistaSelfTest.*NSIG" "$T/logcat.txt" | head -2 | while IFS= read -r l; do echo "::warning::$l"; done
+grep "VistaSelfTest.*OK\|VistaSelfTest.*RED" "$T/logcat.txt" | head -5 | while IFS= read -r l; do echo "::notice::$l"; done
 grep -E "Choreographer.*Skipped|ANR in com.mauricio" "$T/logcat.txt" | head -5 | while IFS= read -r l; do echo "::notice::$l"; done
 exit $FAIL
