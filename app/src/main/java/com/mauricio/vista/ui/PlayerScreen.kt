@@ -77,6 +77,9 @@ object PlayerState {
 }
 
 /** Todo lo que la pantalla del reproductor comparte con sus controles. */
+/** Tiempos de un video para el reporte de lentitud. */
+class PlayStats { var start = 0L; var extracted = 0L; var ready = 0L; var rebuffers = 0; var wasReady = false }
+
 class PlayerUi(val player: ExoPlayer) {
     var info by mutableStateOf<StreamInfo?>(null)
     var video by mutableStateOf(Video(url = "", title = ""))
@@ -147,6 +150,8 @@ fun PlayerScreen(start: Video, queue: List<Video>, startAudioOnly: Boolean, mini
     ui.onNext = { n -> nav.continueWith(n, ui.audioOnly) }
     var retry by remember { mutableIntStateOf(0) }
     val rootFr = remember { FocusRequester() }
+    // Tiempos para el reporte de videos lentos (no se enseñan; solo se mandan si algo tardó mucho)
+    val stats = remember { PlayStats() }
 
     /** Carga (o recarga) la fuente con la calidad, el audio y los subtítulos actuales. */
     fun load(posMs: Long, play: Boolean = true) {
@@ -174,6 +179,7 @@ fun PlayerScreen(start: Video, queue: List<Video>, startAudioOnly: Boolean, mini
 
     // 1) Datos del video
     LaunchedEffect(retry) {
+        stats.start = android.os.SystemClock.elapsedRealtime()
         ui.loading = true
         ui.error = null
         val local = Downloads.localFile(start.id)
@@ -196,6 +202,7 @@ fun PlayerScreen(start: Video, queue: List<Video>, startAudioOnly: Boolean, mini
         } else {
             runCatching { Yt.stream(start.url, fresh = retry > 0) }
                 .onSuccess { info ->
+                    stats.extracted = android.os.SystemClock.elapsedRealtime()
                     if (com.mauricio.vista.data.Profiles.isKids && info.ageLimit > 0) {
                         ui.error = "Este video no está disponible en el perfil infantil."; ui.loading = false
                         return@onSuccess
@@ -251,7 +258,12 @@ fun PlayerScreen(start: Video, queue: List<Video>, startAudioOnly: Boolean, mini
                     ui.showControls()
                     Store.saveProgress(ui.video, player.duration.coerceAtLeast(1), player.duration.coerceAtLeast(1))
                 }
-                if (state == Player.STATE_READY) ui.ended = false
+                if (state == Player.STATE_READY) {
+                    ui.ended = false
+                    if (stats.ready == 0L) stats.ready = android.os.SystemClock.elapsedRealtime()
+                    stats.wasReady = true
+                }
+                if (state == Player.STATE_BUFFERING && stats.wasReady && player.playWhenReady) { stats.rebuffers++; stats.wasReady = false }
             }
             override fun onPlayerError(error: PlaybackException) {
                 val http = generateSequence(error as Throwable?) { it.cause }.filterIsInstance<androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException>().firstOrNull()
@@ -329,6 +341,18 @@ fun PlayerScreen(start: Video, queue: List<Video>, startAudioOnly: Boolean, mini
             val d = player.duration
             if (d != MC.TIME_UNSET && d > 0 && !ui.video.live && ui.video.title != "Cargando…") Store.saveProgress(ui.video, player.currentPosition, d)
             player.removeListener(l)
+            // Si tardó en arrancar o se trabó varias veces, se anota con los detalles (para saber si es la red, YouTube o el aparato)
+            runCatching {
+                val toReady = if (stats.ready > 0) stats.ready - stats.start else -1
+                if (toReady > 6_000 || stats.rebuffers >= 3 || (stats.ready == 0L && android.os.SystemClock.elapsedRealtime() - stats.start > 10_000)) {
+                    com.mauricio.vista.data.Reporter.note(
+                        "video-lento",
+                        "video ${ui.video.id} · datos de YouTube ${if (stats.extracted > 0) stats.extracted - stats.start else -1} ms · listo ${toReady} ms · " +
+                            "se trabó ${stats.rebuffers} veces · forma ${ui.how} · calidad ${ui.height}p · búfer ${player.totalBufferedDuration} ms · " +
+                            "error ${ui.error ?: "-"} · ${ui.info?.let { Sources.describe(it) } ?: ""}",
+                    )
+                }
+            }
             player.release()
             PlayerState.active = false
             if (!tv) com.mauricio.vista.player.Media.release(ctx)

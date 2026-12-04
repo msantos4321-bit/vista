@@ -49,6 +49,15 @@ object Reporter {
         runCatching { add("cierre", System.currentTimeMillis(), "hilo $thread\n" + android.util.Log.getStackTraceString(e).take(12_000), sync = true) }
     }
 
+    /** Para otras partes de la app (por ejemplo, un video que tardó mucho en arrancar). Máximo uno cada 5 min por tipo. */
+    private val lastNote = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    fun note(kind: String, detail: String) {
+        val now = System.currentTimeMillis()
+        if (now - (lastNote[kind] ?: 0L) < 5 * 60_000) return
+        lastNote[kind] = now
+        Thread({ runCatching { add(kind, now, detail) } }, "vista-reportes").apply { priority = Thread.MIN_PRIORITY; isDaemon = true }.start()
+    }
+
     private fun add(kind: String, at: Long, detail: String, sync: Boolean = false) {
         synchronized(lock) {
             val a = runCatching { JSONArray(outbox.readText()) }.getOrDefault(JSONArray())
