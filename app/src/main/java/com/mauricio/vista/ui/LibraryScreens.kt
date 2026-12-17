@@ -140,7 +140,7 @@ fun LibraryScreen() {
                 if (tab == 1 && later.isNotEmpty()) Pill("Reproducir todo", false, { nav.playAll(later) }, icon = Icons.Filled.PlayArrow)
             }
         }
-        if (list.isEmpty()) item { EmptyHint(if (tab == 0) "Sin historial" else "Nada guardado", if (tab == 0) "Lo que veas aparecerá aquí." else "Mantén presionado un video y elige «Guardar en Ver después».", icon = if (tab == 0) Icons.Filled.History else androidx.compose.material.icons.Icons.Filled.Bookmarks) }
+        if (list.isEmpty()) item { EmptyHint(if (tab == 0) "Sin historial" else "Nada guardado", if (tab == 0) "Lo que veas aparecerá aquí." else "Mantén presionado un video y elige «Guardar en Ver después».", icon = if (tab == 0) Icons.Filled.History else Icons.Filled.Bookmarks) }
         itemsIndexed(list, key = { _, v -> v.id }) { i, v ->
             VideoRow(v, { nav.play(v, list.drop(i + 1).take(20)) }, Modifier.padding(horizontal = 8.dp), progress = progress[v.id] ?: 0f, onLongClick = { videoMenu.value = v })
         }
