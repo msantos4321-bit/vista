@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Subscriptions
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Search
@@ -348,11 +350,11 @@ private fun PhoneHome() {
                 EmptyHint(
                     "Empieza a ver y aquí aparecerá lo tuyo",
                     "Mientras más videos veas, mejores serán tus recomendaciones. También puedes importar tus suscripciones en Biblioteca → Ajustes.",
-                    icon = androidx.compose.material.icons.Icons.Filled.History,
+                    icon = Icons.Filled.History,
                 )
             }
             list.isEmpty() && tab == "feed" && Store.subs.value.isEmpty() -> item {
-                EmptyHint("Aún no tienes suscripciones", "Busca canales y toca «Suscribirme», o importa las de YouTube en Biblioteca → Ajustes.", icon = androidx.compose.material.icons.Icons.Filled.Subscriptions)
+                EmptyHint("Aún no tienes suscripciones", "Busca canales y toca «Suscribirme», o importa las de YouTube en Biblioteca → Ajustes.", icon = Icons.Filled.Subscriptions)
             }
             list.isEmpty() -> item {
                 Box(Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.Center) {

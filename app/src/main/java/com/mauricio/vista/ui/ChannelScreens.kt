@@ -24,6 +24,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
@@ -250,7 +252,7 @@ fun SubsScreen() {
             }
         }
         if (list.isEmpty() && shown.mode == mode && st !is Feed.State.Loading) item(span = { GridItemSpan(cols) }) {
-            EmptyHint(if (mode == "rec") "Nada nuevo por recomendar" else "Sin videos nuevos", "Cuando tus canales suban algo aparecerá aquí.", icon = androidx.compose.material.icons.Icons.Filled.Home)
+            EmptyHint(if (mode == "rec") "Nada nuevo por recomendar" else "Sin videos nuevos", "Cuando tus canales suban algo aparecerá aquí.", icon = Icons.Filled.Home)
         }
         list.forEachIndexed { i, v ->
             headers[i]?.let { h ->
@@ -375,7 +377,7 @@ fun ChannelScreen(url: String, name: String) {
                         }
                     }
                 }
-                if (videos.isEmpty()) item(span = { GridItemSpan(cols) }) { EmptyHint("Sin videos", "Este canal no tiene videos públicos.", icon = androidx.compose.material.icons.Icons.Filled.VideoLibrary) }
+                if (videos.isEmpty()) item(span = { GridItemSpan(cols) }) { EmptyHint("Sin videos", "Este canal no tiene videos públicos.", icon = Icons.Filled.VideoLibrary) }
                 itemsIndexed(videos, key = { _, v -> v.id }) { i, v ->
                     if (tv) VideoCard(v, onClick = { nav.play(v, videos.drop(i + 1).take(20)) }, width = 190.dp, showChannel = false, onLongClick = { videoMenu.value = v })
                     else PhoneVideoCard(v, onClick = { nav.play(v, videos.drop(i + 1).take(20)) }, onLongClick = { videoMenu.value = v }, showChannel = false)
