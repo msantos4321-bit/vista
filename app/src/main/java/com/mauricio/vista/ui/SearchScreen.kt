@@ -181,9 +181,8 @@ fun SearchScreen(initial: String) {
             else -> itemsIndexed(results, key = { i, r -> i.toString() + (when (r) { is Item.V -> r.v.id; is Item.C -> r.c.url; is Item.P -> r.url }) }) { i, r ->
                 when (r) {
                     is Item.V -> {
-                        val queue = results.drop(i + 1).filterIsInstance<Item.V>().map { x -> x.v }.take(20)
-                        if (tv) VideoCard(r.v, onClick = { nav.play(r.v, queue) }, width = 190.dp, modifier = Modifier.rememberFocus(mem, r.v.id), onLongClick = { videoMenu.value = r.v })
-                        else PhoneVideoCard(r.v, onClick = { nav.play(r.v, queue) }, onLongClick = { videoMenu.value = r.v })
+                        if (tv) VideoCard(r.v, onClick = { nav.play(r.v, results.drop(i + 1).filterIsInstance<Item.V>().map { x -> x.v }.take(20)) }, width = 190.dp, modifier = Modifier.rememberFocus(mem, r.v.id), onLongClick = { videoMenu.value = r.v })
+                        else PhoneVideoCard(r.v, onClick = { nav.play(r.v, results.drop(i + 1).filterIsInstance<Item.V>().map { x -> x.v }.take(20)) }, onLongClick = { videoMenu.value = r.v })
                     }
                     is Item.C -> ChannelResult(r.c) { nav.channel(r.c) }
                     is Item.P -> PlaylistCard(r, { nav.go(Route.Playlist(r.url, r.name)) })

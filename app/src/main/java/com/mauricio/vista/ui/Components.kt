@@ -10,6 +10,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -200,8 +201,8 @@ fun PhoneVideoCard(
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.98f),
         colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = C.Panel, pressedContainerColor = C.Panel),
     ) {
-        Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
-            Thumb(v, progress, Modifier.fillMaxWidth().aspectRatio(16f / 9f).padding(horizontal = 12.dp).clip(RoundedCornerShape(14.dp)))
+        Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+            Thumb(v, progress, Modifier.fillMaxWidth().aspectRatio(16f / 9f).padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp)).border(0.5.dp, C.Line, RoundedCornerShape(16.dp)))
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text(v.title, color = C.Hi, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
                 val meta = Fmt.meta(v, showChannel)
@@ -281,7 +282,7 @@ fun Pill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
         onClick = onClick,
         modifier = modifier.onFocusChanged { if (it.isFocused) onFocused() },
         shape = ClickableSurfaceDefaults.shape(shape),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f, pressedScale = 0.97f),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (selected) C.Hi else C.Panel2,
             contentColor = if (selected) C.Bg else C.Mid,
@@ -303,7 +304,8 @@ fun ActionButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
         onClick = onClick,
         modifier = modifier,
         shape = ClickableSurfaceDefaults.shape(shape),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f, pressedScale = 0.97f),
+        border = if (!primary) ClickableSurfaceDefaults.border(border = Border(BorderStroke(1.dp, C.Line))) else ClickableSurfaceDefaults.border(),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (primary) C.Strong else if (active) C.AccentSoft else C.Panel2,
             contentColor = if (primary) C.OnStrong else if (active) C.Accent else C.Hi,
@@ -339,9 +341,15 @@ fun Spinner(modifier: Modifier = Modifier, size: Dp = 36.dp) {
 }
 
 @Composable
-fun CenterMessage(title: String, sub: String = "", loading: Boolean = false, action: (@Composable () -> Unit)? = null) {
+fun CenterMessage(title: String, sub: String = "", loading: Boolean = false, icon: ImageVector? = null, action: (@Composable () -> Unit)? = null) {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (icon != null) {
+                Box(Modifier.size(64.dp).clip(CircleShape).background(C.AccentSoft), contentAlignment = Alignment.Center) {
+                    Icon(icon, null, Modifier.size(30.dp), tint = C.Accent)
+                }
+                Spacer(Modifier.height(4.dp))
+            }
             if (loading) Spinner()
             Text(title, color = C.Hi, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             if (sub.isNotBlank()) Text(sub, color = C.Mid, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn520())

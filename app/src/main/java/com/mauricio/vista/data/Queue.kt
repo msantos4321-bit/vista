@@ -23,6 +23,9 @@ object Queue {
     @Volatile var context: List<Video> = emptyList()
 
     private var file: File? = null
+    private val guardador = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "vista-guardar-cola").apply { priority = Thread.MIN_PRIORITY; isDaemon = true }
+    }
 
     fun init(ctx: Context) {
         file = File(Profiles.dir(ctx), "cola.json")
@@ -36,10 +39,23 @@ object Queue {
     }
 
     private fun save() {
-        runCatching {
-            val a = JSONArray(); _items.value.forEach { a.put(it.toJson()) }
-            file?.writeText(JSONObject().put("v", a).put("r", _repeat.value).toString())
+        val lista = _items.value
+        val rep = _repeat.value
+        val f = file
+        guardador.execute {
+            runCatching {
+                if (f != null) {
+                    val a = JSONArray(); lista.forEach { a.put(it.toJson()) }
+                    escribir(f, JSONObject().put("v", a).put("r", rep).toString())
+                }
+            }
         }
+    }
+
+    private fun escribir(f: File, texto: String) {
+        val tmp = File(f.parentFile, f.name + ".tmp")
+        tmp.writeText(texto)
+        if (!tmp.renameTo(f)) f.writeText(texto)
     }
 
     private fun set(list: List<Video>) { _items.value = list; save() }
@@ -117,6 +133,9 @@ object Playlists {
     private val _lists = MutableStateFlow<List<PL>>(emptyList())
     val lists: StateFlow<List<PL>> get() = _lists
     private var file: File? = null
+    private val guardador = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "vista-guardar-listas").apply { priority = Thread.MIN_PRIORITY; isDaemon = true }
+    }
 
     fun init(ctx: Context) {
         file = File(Profiles.dir(ctx), "listas.json")
@@ -128,7 +147,22 @@ object Playlists {
 
     private fun set(l: List<PL>) {
         _lists.value = l
-        runCatching { val a = JSONArray(); l.forEach { a.put(it.toJson()) }; file?.writeText(a.toString()) }
+        val lista = l
+        val f = file
+        guardador.execute {
+            runCatching {
+                if (f != null) {
+                    val a = JSONArray(); lista.forEach { a.put(it.toJson()) }
+                    escribir(f, a.toString())
+                }
+            }
+        }
+    }
+
+    private fun escribir(f: File, texto: String) {
+        val tmp = File(f.parentFile, f.name + ".tmp")
+        tmp.writeText(texto)
+        if (!tmp.renameTo(f)) f.writeText(texto)
     }
 
     fun get(id: String) = _lists.value.firstOrNull { it.id == id }

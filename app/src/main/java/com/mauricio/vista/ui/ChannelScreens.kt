@@ -377,9 +377,8 @@ fun ChannelScreen(url: String, name: String) {
                 }
                 if (videos.isEmpty()) item(span = { GridItemSpan(cols) }) { EmptyHint("Sin videos", "Este canal no tiene videos públicos.") }
                 itemsIndexed(videos, key = { _, v -> v.id }) { i, v ->
-                    val queue = videos.drop(i + 1).take(20)
-                    if (tv) VideoCard(v, onClick = { nav.play(v, queue) }, width = 190.dp, showChannel = false, onLongClick = { videoMenu.value = v })
-                    else PhoneVideoCard(v, onClick = { nav.play(v, queue) }, onLongClick = { videoMenu.value = v }, showChannel = false)
+                    if (tv) VideoCard(v, onClick = { nav.play(v, videos.drop(i + 1).take(20)) }, width = 190.dp, showChannel = false, onLongClick = { videoMenu.value = v })
+                    else PhoneVideoCard(v, onClick = { nav.play(v, videos.drop(i + 1).take(20)) }, onLongClick = { videoMenu.value = v }, showChannel = false)
                 }
                 if (loadingMore) item(span = { GridItemSpan(cols) }) { Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { Spinner() } }
             }

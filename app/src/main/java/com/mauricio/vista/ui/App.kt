@@ -2,7 +2,6 @@ package com.mauricio.vista.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -392,17 +391,29 @@ private fun PhoneShell(top: Route, miniPlayer: (@Composable () -> Unit)? = null)
         Box(Modifier.weight(1f).fillMaxWidth()) { Screen(top) }
         miniPlayer?.invoke()
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(C.Line))
-        Row(Modifier.fillMaxWidth().background(C.Bg2).padding(top = 7.dp, bottom = 6.dp)) {
+        Row(Modifier.fillMaxWidth().background(C.Glass).padding(top = 7.dp, bottom = 6.dp)) {
             phoneTabs.forEach { t ->
                 val sel = t.match(top)
-                Column(
-                    Modifier.weight(1f).clickable(
-                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null,
-                    ) { nav.go(t.route) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                Surface(
+                    onClick = { nav.go(t.route) },
+                    modifier = Modifier.weight(1f),
+                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
+                    scale = ClickableSurfaceDefaults.scale(pressedScale = 0.95f, focusedScale = 1f),
+                    colors = ClickableSurfaceDefaults.colors(
+                        containerColor = Color.Transparent,
+                        focusedContainerColor = Color.Transparent,
+                        pressedContainerColor = Color.Transparent,
+                    ),
                 ) {
-                    Icon(t.icon, t.label, Modifier.size(24.dp), tint = if (sel) C.Hi else C.Low)
-                    Text(t.label, fontSize = 10.sp, color = if (sel) C.Hi else C.Low, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier.width(56.dp).height(30.dp).background(if (sel) C.AccentSoft else Color.Transparent, RoundedCornerShape(16.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(t.icon, t.label, Modifier.size(22.dp), tint = if (sel) C.Accent else C.Low)
+                        }
+                        Text(t.label, fontSize = 11.sp, color = if (sel) C.Hi else C.Low, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                    }
                 }
             }
         }

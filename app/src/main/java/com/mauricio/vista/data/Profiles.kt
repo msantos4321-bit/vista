@@ -85,9 +85,16 @@ object Profiles {
     fun delete(id: String) {
         if (id == "p0") return
         save(_list.value.filterNot { it.id == id })
-        runCatching { File(app.filesDir, "perfiles/$id").deleteRecursively() }
-        runCatching { app.deleteSharedPreferences("vista_$id") }
+        borrarDatos(id)
         if (_current.value.id == id) select(_list.value.first())
+    }
+
+    private fun borrarDatos(id: String) {
+        val ctx = app
+        Thread {
+            runCatching { File(ctx.filesDir, "perfiles/$id").deleteRecursively() }
+            runCatching { ctx.deleteSharedPreferences("vista_$id") }
+        }.apply { isDaemon = true }.start()
     }
 
     /** Cambia de perfil y vuelve a cargar todo lo de esa persona. */

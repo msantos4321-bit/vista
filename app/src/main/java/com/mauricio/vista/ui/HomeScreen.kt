@@ -364,8 +364,8 @@ private fun PhoneHome() {
                 list.chunked(cols).forEachIndexed { ri, rowVids ->
                     item(key = "v:" + rowVids.first().id) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = if (cols > 1) 6.dp else 0.dp)) {
-                            rowVids.forEach { v ->
-                                val idx = list.indexOf(v)
+                            rowVids.forEachIndexed { ci, v ->
+                                val idx = ri * cols + ci
                                 Box(Modifier.weight(1f)) {
                                     PhoneVideoCard(v, onClick = { nav.play(v, list.drop(idx + 1).take(20)) }, onLongClick = { videoMenu.value = v })
                                 }

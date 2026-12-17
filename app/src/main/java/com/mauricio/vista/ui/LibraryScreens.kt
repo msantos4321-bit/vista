@@ -41,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,7 +65,9 @@ import com.mauricio.vista.data.Remote
 import com.mauricio.vista.data.SponsorBlock
 import com.mauricio.vista.data.Store
 import com.mauricio.vista.data.Video
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // ======================================================================
 // Biblioteca: historial y «Ver después»
@@ -248,17 +251,23 @@ fun SettingsScreen() {
         if (uri != null) {
             importing = true
             uiScope.launch {
-                val bytes = runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-                val r = if (bytes == null) null else runCatching { Remote.importBytes(bytes) }.getOrNull()
-                importing = false
-                Toast.show(
-                    when {
-                        r == null -> "No pude leer ese archivo"
-                        r.second == 0 && Remote.lastZipFiles.isNotBlank() -> "Ese .zip no trae tus suscripciones (trae: ${Remote.lastZipFiles.take(120)}). En Takeout marca «suscripciones»."
-                        r.second == 0 -> "No encontré canales en ese archivo"
-                        else -> "Listo: ${r.first} canales nuevos (de ${r.second})"
-                    },
-                )
+                val bytes = withContext(Dispatchers.IO) {
+                    runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+                }
+                val r = if (bytes == null) null else withContext(Dispatchers.IO) {
+                    runCatching { Remote.importBytes(bytes) }.getOrNull()
+                }
+                withContext(Dispatchers.Main) {
+                    importing = false
+                    Toast.show(
+                        when {
+                            r == null -> "No pude leer ese archivo"
+                            r.second == 0 && Remote.lastZipFiles.isNotBlank() -> "Ese .zip no trae tus suscripciones (trae: ${Remote.lastZipFiles.take(120)}). En Takeout marca «suscripciones»."
+                            r.second == 0 -> "No encontré canales en ese archivo"
+                            else -> "Listo: ${r.first} canales nuevos (de ${r.second})"
+                        },
+                    )
+                }
             }
         }
     }
@@ -314,8 +323,12 @@ fun SettingsScreen() {
 
         Group("Suscripciones (${subs.size})")
         // Menos canales = novedades más rápidas
-        val inactive6 = remember(subs.size, Feed.lastUpload.size) { Feed.inactive(6).size }
-        val inactive12 = remember(subs.size, Feed.lastUpload.size) { Feed.inactive(12).size }
+        val inactive6 by produceState(initialValue = 0, subs.size, Feed.lastUpload.size) {
+            value = withContext(Dispatchers.Default) { Feed.inactive(6).size }
+        }
+        val inactive12 by produceState(initialValue = 0, subs.size, Feed.lastUpload.size) {
+            value = withContext(Dispatchers.Default) { Feed.inactive(12).size }
+        }
         SettingRow("Quitar canales sin videos en 6 meses", if (Feed.lastUpload.isEmpty()) "Abre Suscripciones primero" else "$inactive6 canales") { if (inactive6 > 0) cleanMonths = 6 }
         SettingRow("Quitar canales sin videos en 1 año", if (Feed.lastUpload.isEmpty()) "Abre Suscripciones primero" else "$inactive12 canales") { if (inactive12 > 0) cleanMonths = 12 }
         if (tv) {
@@ -327,11 +340,18 @@ fun SettingsScreen() {
                 color = C.Low, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp),
             )
             SettingRow("Compartir mis suscripciones", "Archivo") {
-                runCatching {
-                    val f = java.io.File(ctx.cacheDir, "update").apply { mkdirs() }.resolve("vista-suscripciones.json")
-                    f.writeText(Remote.exportJson())
-                    val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
-                    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Compartir suscripciones"))
+                uiScope.launch {
+                    val f = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val file = java.io.File(ctx.cacheDir, "update").apply { mkdirs() }.resolve("vista-suscripciones.json")
+                            file.writeText(Remote.exportJson())
+                            file
+                        }.getOrNull()
+                    } ?: return@launch
+                    runCatching {
+                        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+                        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Compartir suscripciones"))
+                    }
                 }
             }
             SettingRow("Conectar otro aparato / pasar mi cuenta", Store.devices.size.let { if (it == 0) "Ninguno" else "$it conectados" }) { nav.go(Route.Connect) }
@@ -358,7 +378,9 @@ fun SettingsScreen() {
     choice?.let { c -> ChoiceDialog(c) { choice = null } }
     if (topicPickerOpen.value) TopicPicker { topicPickerOpen.value = false }
     if (cleanMonths > 0) {
-        val list = remember(cleanMonths) { Feed.inactive(cleanMonths) }
+        val list by produceState(initialValue = emptyList<com.mauricio.vista.data.Chan>(), cleanMonths) {
+            value = withContext(Dispatchers.Default) { Feed.inactive(cleanMonths) }
+        }
         ConfirmDialog(
             "¿Quitar ${list.size} canales?",
             "No han subido nada en ${if (cleanMonths == 12) "un año" else "$cleanMonths meses"}: " + list.take(8).joinToString(", ") { it.name.ifBlank { "sin nombre" } } + if (list.size > 8) " y ${list.size - 8} más." else ".",
