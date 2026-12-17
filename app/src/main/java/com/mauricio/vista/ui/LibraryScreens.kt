@@ -3,6 +3,7 @@ package com.mauricio.vista.ui
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
@@ -107,7 +109,7 @@ fun LibraryScreen() {
     if (tv) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 26.dp, bottom = 60.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             item { Text("Biblioteca", color = C.Hi, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 28.dp)) }
-            if (history.isEmpty() && later.isEmpty()) item { EmptyHint("Todavía no has visto nada", "Aquí aparecerá lo que veas y lo que guardes para después.") }
+            if (history.isEmpty() && later.isEmpty()) item { EmptyHint("Todavía no has visto nada", "Aquí aparecerá lo que veas y lo que guardes para después.", icon = Icons.Filled.History) }
             item { listsRow() }
             if (later.isNotEmpty()) item { TvRow("Ver después", later, emptyMap(), mem, first) }
             if (history.isNotEmpty()) item { TvRow("Historial", history.map { it.video }, history.associate { it.video.id to it.progress }, mem, if (later.isEmpty()) first else null) }
@@ -137,7 +139,7 @@ fun LibraryScreen() {
                 if (tab == 1 && later.isNotEmpty()) Pill("Reproducir todo", false, { nav.playAll(later) }, icon = Icons.Filled.PlayArrow)
             }
         }
-        if (list.isEmpty()) item { EmptyHint(if (tab == 0) "Sin historial" else "Nada guardado", if (tab == 0) "Lo que veas aparecerá aquí." else "Mantén presionado un video y elige «Guardar en Ver después».") }
+        if (list.isEmpty()) item { EmptyHint(if (tab == 0) "Sin historial" else "Nada guardado", if (tab == 0) "Lo que veas aparecerá aquí." else "Mantén presionado un video y elige «Guardar en Ver después».", icon = if (tab == 0) Icons.Filled.History else androidx.compose.material.icons.Icons.Filled.Bookmarks) }
         itemsIndexed(list, key = { _, v -> v.id }) { i, v ->
             VideoRow(v, { nav.play(v, list.drop(i + 1).take(20)) }, Modifier.padding(horizontal = 8.dp), progress = progress[v.id] ?: 0f, onLongClick = { videoMenu.value = v })
         }
@@ -196,7 +198,7 @@ fun DownloadsScreen() {
                 color = C.Low, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
-        if (items.isEmpty()) item { EmptyHint("Sin descargas", "Lo que descargues aparecerá aquí y se verá aunque no tengas señal.") }
+        if (items.isEmpty()) item { EmptyHint("Sin descargas", "Lo que descargues aparecerá aquí y se verá aunque no tengas señal.", icon = Icons.Filled.Download) }
         items(items, key = { it.id }) { d ->
             val status = when (d.status) {
                 "espera" -> "En espera"
@@ -414,7 +416,8 @@ fun SettingRow(title: String, value: String, modifier: Modifier = Modifier, onCl
     Surface(
         onClick = onClick, modifier = modifier.fillMaxWidth(),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(14.dp)),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.01f),
+        border = ClickableSurfaceDefaults.border(border = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(0.5.dp, C.Line))),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.01f, pressedScale = 0.98f),
         colors = ClickableSurfaceDefaults.colors(containerColor = C.Panel, contentColor = C.Hi, focusedContainerColor = C.Hi, focusedContentColor = C.Bg, pressedContainerColor = C.Panel2),
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {

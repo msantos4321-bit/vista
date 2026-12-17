@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -347,10 +348,11 @@ private fun PhoneHome() {
                 EmptyHint(
                     "Empieza a ver y aquí aparecerá lo tuyo",
                     "Mientras más videos veas, mejores serán tus recomendaciones. También puedes importar tus suscripciones en Biblioteca → Ajustes.",
+                    icon = androidx.compose.material.icons.Icons.Filled.History,
                 )
             }
             list.isEmpty() && tab == "feed" && Store.subs.value.isEmpty() -> item {
-                EmptyHint("Aún no tienes suscripciones", "Busca canales y toca «Suscribirme», o importa las de YouTube en Biblioteca → Ajustes.")
+                EmptyHint("Aún no tienes suscripciones", "Busca canales y toca «Suscribirme», o importa las de YouTube en Biblioteca → Ajustes.", icon = androidx.compose.material.icons.Icons.Filled.Subscriptions)
             }
             list.isEmpty() -> item {
                 Box(Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.Center) {
@@ -393,8 +395,14 @@ private fun PhoneHome() {
 }
 
 @Composable
-fun EmptyHint(title: String, sub: String) {
+fun EmptyHint(title: String, sub: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (icon != null) {
+            Box(Modifier.size(64.dp).clip(CircleShape).background(C.AccentSoft), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(30.dp), tint = C.Accent)
+            }
+            Spacer(Modifier.height(16.dp))
+        }
         Text(title, color = C.Hi, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))
         Text(sub, color = C.Mid, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)

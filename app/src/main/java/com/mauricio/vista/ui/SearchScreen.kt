@@ -176,8 +176,8 @@ fun SearchScreen(initial: String) {
         }
         when {
             loading -> item(span = { GridItemSpan(cols) }) { Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) { Spinner() } }
-            error != null -> item(span = { GridItemSpan(cols) }) { EmptyHint("No se pudo buscar", error.orEmpty()) }
-            query.isNotBlank() && results.isEmpty() -> item(span = { GridItemSpan(cols) }) { EmptyHint("Sin resultados", "Prueba con otras palabras.") }
+            error != null -> item(span = { GridItemSpan(cols) }) { EmptyHint("No se pudo buscar", error.orEmpty(), icon = Icons.Filled.Search) }
+            query.isNotBlank() && results.isEmpty() -> item(span = { GridItemSpan(cols) }) { EmptyHint("Sin resultados", "Prueba con otras palabras.", icon = Icons.Filled.Search) }
             else -> itemsIndexed(results, key = { i, r -> i.toString() + (when (r) { is Item.V -> r.v.id; is Item.C -> r.c.url; is Item.P -> r.url }) }) { i, r ->
                 when (r) {
                     is Item.V -> {
