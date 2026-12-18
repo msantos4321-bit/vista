@@ -142,6 +142,7 @@ object Remote {
         val (code, type, out) = when {
             method == "GET" && (path == "/" || path == "/index.html") -> Triple(200, "text/html; charset=utf-8", page().toByteArray())
             method == "GET" && path == "/estado" -> Triple(200, "application/json", JSONObject().put("ok", true).put("app", "Vista").put("modelo", android.os.Build.MODEL).put("nombre", deviceName()).put("tv", isTv).toString().toByteArray())
+            method == "GET" && path == "/suscripciones" -> Triple(200, "application/json", exportJson().toByteArray())
             method == "GET" && path == "/error" -> Triple(200, "text/plain; charset=utf-8", ("Vista en " + deviceName() + "\n\n" + Store.lastError.ifBlank { "Sin errores guardados." }).toByteArray())
             method == "POST" && path == "/cuenta" -> {
                 val r = runCatching { Store.importAccount(JSONObject(String(body, Charsets.UTF_8))) }
@@ -389,6 +390,20 @@ object Remote {
         postText("/cola", JSONObject().put("a", a).put("id", id).apply { video?.let { put("video", it.toJson()) } }.toString().toByteArray(), "application/json", fast = true)
             ?.let { runCatching { JSONObject(it).optBoolean("ok") }.getOrDefault(false) } ?: false
     suspend fun sendSearch(q: String) = post("/buscar", q.toByteArray(), "text/plain")
+    /** Deja las mismas suscripciones en todos los aparatos con Vista abierta en esta red: junta las de todos y se las manda. Devuelve cuántos aparatos quedaron al día. */
+    suspend fun syncSubs(): Int {
+        val found = scan()
+        for ((host, _) in found) {
+            val txt = getText("/suscripciones", host) ?: continue
+            runCatching {
+                val a = JSONObject(txt).getJSONArray("subs")
+                Store.subscribeAll(List(a.length()) { Chan.fromJson(a.getJSONObject(it)) })
+            }
+        }
+        var ok = 0
+        for ((host, _) in found) if (post("/importar", exportJson().toByteArray(), "application/json", host)) ok++
+        return ok
+    }
     suspend fun sendSubs() = post("/importar", exportJson().toByteArray(), "application/json")
     /** Pasa la cuenta completa (suscripciones, temas, «Ver después», historial y ajustes). */
     suspend fun sendAccount(host: String) = post("/cuenta", Store.exportAccount().toString().toByteArray(), "application/json", host)

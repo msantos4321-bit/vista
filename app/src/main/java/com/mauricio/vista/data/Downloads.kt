@@ -71,6 +71,9 @@ object Downloads {
     private lateinit var dir: File
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var worker: Job? = null
+    private val guardador = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "vista-guardar-descargas").apply { priority = Thread.MIN_PRIORITY; isDaemon = true }
+    }
 
     fun init(ctx: Context) {
         app = ctx.applicationContext
@@ -83,10 +86,20 @@ object Downloads {
     }
 
     private fun save() {
-        runCatching {
-            val a = JSONArray(); _items.value.forEach { a.put(it.toJson()) }
-            File(app.filesDir, "descargas.json").writeText(a.toString())
+        val lista = _items.value
+        val f = File(app.filesDir, "descargas.json")
+        guardador.execute {
+            runCatching {
+                val a = JSONArray(); lista.forEach { a.put(it.toJson()) }
+                escribir(f, a.toString())
+            }
         }
+    }
+
+    private fun escribir(f: File, texto: String) {
+        val tmp = File(f.parentFile, f.name + ".tmp")
+        tmp.writeText(texto)
+        if (!tmp.renameTo(f)) f.writeText(texto)
     }
 
     private fun update(id: String, f: (Item) -> Item) {

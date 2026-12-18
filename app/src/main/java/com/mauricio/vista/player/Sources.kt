@@ -88,13 +88,15 @@ object Sources {
         return same.sortedWith(compareByDescending<VideoStream> { it.format == MediaFormat.MPEG_4 }.thenByDescending { it.fps }).first()
     }
 
-    /** Audio original (no doblado), primero M4A, luego el de mejor calidad. */
+    /** Audio en español (original o doblado) si el video lo tiene y así se prefiere; si no, el original. */
     fun pickAudio(info: StreamInfo, m4aOnly: Boolean = false, progressiveOnly: Boolean = false): AudioStream? {
         val list = info.audioStreams.filter { playableDelivery(it) && (!progressiveOnly || it.isUrl) }
             .filter { !m4aOnly || it.format == MediaFormat.M4A }
         if (list.isEmpty()) return null
-        val original = list.filter { it.audioTrackType == null || it.audioTrackType == AudioTrackType.ORIGINAL }.ifEmpty { list }
-        return original.sortedWith(compareByDescending<AudioStream> { it.format == MediaFormat.M4A }.thenByDescending { it.averageBitrate }).first()
+        val spanish = if (Store.preferDubbed) list.filter { runCatching { it.audioLocale?.language }.getOrNull() == "es" } else emptyList()
+        val original = spanish.ifEmpty { list.filter { it.audioTrackType == null || it.audioTrackType == AudioTrackType.ORIGINAL }.ifEmpty { list } }
+        return original.sortedWith(compareByDescending<AudioStream> { runCatching { it.audioLocale?.country }.getOrNull() in setOf("MX", "US", "419") }
+            .thenByDescending { it.format == MediaFormat.M4A }.thenByDescending { it.averageBitrate }).first()
     }
 
     /** Subtítulos disponibles, sin repetir idioma (primero los escritos por personas). */
@@ -161,8 +163,14 @@ object Sources {
     fun build(info: StreamInfo, maxH: Int, sub: SubtitlesStream?, h264Only: Boolean = false, skipSeparate: Boolean = false): Built {
         if (isLive(info)) {
             val hls = info.hlsUrl
+            val mpd = info.dashMpdUrl
+            // DASH primero: su ventana de retroceso es de horas; la lista HLS de YouTube suele traer muy poco
+            if (!skipSeparate && !mpd.isNullOrBlank()) {
+                val d = DashMediaSource.Factory(DefaultDashChunkSource.Factory(hlsDsf), hlsDsf).createMediaSource(MediaItem.fromUri(mpd))
+                return Built(d, 0, true, adaptive = true, how = "en vivo dash")
+            }
             val src = if (!hls.isNullOrBlank()) HlsMediaSource.Factory(hlsDsf).createMediaSource(MediaItem.fromUri(hls))
-            else dash.createMediaSource(MediaItem.fromUri(info.dashMpdUrl))
+            else dash.createMediaSource(MediaItem.fromUri(mpd))
             return Built(src, 0, true, adaptive = true, how = "en vivo")
         }
         // 1) Imagen y sonido por separado (la mejor calidad)

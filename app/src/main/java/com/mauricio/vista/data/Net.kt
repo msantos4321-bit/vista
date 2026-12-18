@@ -71,10 +71,15 @@ class YtDownloader : Downloader() {
             b.removeHeader(name)
             values.forEach { v -> b.addHeader(name, v) }
         }
-        // Perfil infantil: modo restringido de YouTube (oculta lo que no es para niños)
-        if (Profiles.isKids && request.url().contains("youtube.com")) {
+        if (request.url().contains("youtube.com")) {
+            // Idioma: sin esto YouTube a veces contesta en inglés (títulos y nombres de canales)
+            if (b.build().header("Accept-Language") == null) b.header("Accept-Language", "es-MX,es;q=0.9,en;q=0.4")
             val prev = b.build().header("Cookie")
-            b.header("Cookie", listOfNotNull(prev, "PREF=f2=8000000").joinToString("; "))
+            if (prev == null || !prev.contains("PREF=")) {
+                // Perfil infantil: modo restringido de YouTube (oculta lo que no es para niños)
+                val pref = "PREF=" + (if (Profiles.isKids) "f2=8000000&" else "") + "hl=es&gl=MX"
+                b.header("Cookie", listOfNotNull(prev, pref).joinToString("; "))
+            }
         }
         Net.client.newCall(b.build()).execute().use { r ->
             if (r.code == 429) throw ReCaptchaException("YouTube pidió verificación", request.url())

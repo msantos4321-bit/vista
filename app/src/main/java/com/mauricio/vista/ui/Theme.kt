@@ -21,13 +21,13 @@ import java.util.Calendar
 object C {
     var dark by mutableStateOf(true)
 
-    val Bg get() = if (dark) Color(0xFF161A20) else Color(0xFFF3F4F6)
-    val Bg2 get() = if (dark) Color(0xFF1B2028) else Color(0xFFFFFFFF)
-    val Panel get() = if (dark) Color(0xFF222831) else Color(0xFFFFFFFF)
-    val Panel2 get() = if (dark) Color(0xFF2B323D) else Color(0xFFE9ECF1)
-    val Line get() = if (dark) Color(0xFF3A4250) else Color(0xFFD5DAE1)
+    val Bg get() = if (dark) Color(0xFF0B0F19) else Color(0xFFF8FAFC)
+    val Bg2 get() = if (dark) Color(0xFF111827) else Color(0xFFFFFFFF)
+    val Panel get() = if (dark) Color(0xFF111827) else Color(0xFFFFFFFF)
+    val Panel2 get() = if (dark) Color(0xFF1B2433) else Color(0xFFEEF2F7)
+    val Line get() = if (dark) Color(0xFF263041) else Color(0xFFE2E8F0)
     /** Azul cielo (oscuro) / azul firme (claro). */
-    val Accent get() = if (dark) Color(0xFF7FB3FF) else Color(0xFF2F6FDE)
+    val Accent get() = if (dark) Color(0xFF7FB3FF) else Color(0xFF2563EB)
     /** Verde menta para los degradados. */
     val Accent2 get() = if (dark) Color(0xFF6FD3C3) else Color(0xFF15A39A)
     val AccentSoft get() = if (dark) Color(0x337FB3FF) else Color(0x1F2F6FDE)
@@ -38,7 +38,7 @@ object C {
     val Good get() = if (dark) Color(0xFF5ED3A0) else Color(0xFF148A5A)
     val Warn get() = if (dark) Color(0xFFF2C56B) else Color(0xFFA56A00)
     val Live get() = if (dark) Color(0xFFFF6B6B) else Color(0xFFE5484D)
-    val Glass get() = if (dark) Color(0xF0222831) else Color(0xF2FFFFFF)
+    val Glass get() = if (dark) Color(0xF0111827) else Color(0xF2FFFFFF)
     /** Botón principal. */
     val Strong get() = if (dark) Color(0xFFE9ECF1) else Color(0xFF1E2329)
     val OnStrong get() = if (dark) Color(0xFF161A20) else Color.White

@@ -211,7 +211,7 @@ fun MyListScreen(id: String) {
                 ActionButton("Borrar lista", { confirmDelete = true }, icon = Icons.Filled.Delete)
             })
         }
-        if (pl.videos.isEmpty()) item { EmptyHint("Lista vacía", "Mantén presionado cualquier video y elige «Guardar en una lista».") }
+        if (pl.videos.isEmpty()) item { EmptyHint("Lista vacía", "Mantén presionado cualquier video y elige «Guardar en una lista».", icon = Icons.AutoMirrored.Filled.PlaylistAdd) }
         itemsIndexed(pl.videos, key = { _, v -> v.id }) { i, v ->
             VideoRow(
                 v, { nav.play(v, pl.videos.drop(i + 1)) }, Modifier.padding(horizontal = if (DeviceUi.isTv) 22.dp else 8.dp),

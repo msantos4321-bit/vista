@@ -170,6 +170,24 @@ object Yt {
         ChannelPage(chan, bestImage(info.banners, 1080), info.description.orEmpty(), videos)
     }
 
+    class ChannelTitles(val chan: Chan, val titles: Map<String, String>)
+
+    /** Nombre del canal y títulos de sus últimos videos tal como YouTube los entrega en español (el RSS solo trae el original). */
+    suspend fun channelTitles(url: String): ChannelTitles = withContext(Net.io()) {
+        val info = ChannelInfo.getInfo(yt, url)
+        val chan = Chan(info.url, info.name.orEmpty(), bestImage(info.avatars, 240), info.subscriberCount)
+        val tab: ListLinkHandler? = info.tabs.firstOrNull { it.contentFilters.contains(ChannelTabs.VIDEOS) }
+        val map = HashMap<String, String>()
+        if (tab != null) {
+            val t = ChannelTabInfo.getInfo(yt, tab)
+            t.relatedItems.filterIsInstance<StreamInfoItem>().forEach { i ->
+                val id = videoId(i.url)
+                if (id != null && !i.name.isNullOrBlank()) map[id] = i.name
+            }
+        }
+        ChannelTitles(chan, map)
+    }
+
     /** Convierte cualquier liga de canal (@nombre, /c/…, /user/…) a la forma /channel/UC…. */
     suspend fun resolveChannel(url: String): Chan? = withContext(Net.io()) {
         runCatching {

@@ -176,14 +176,13 @@ fun SearchScreen(initial: String) {
         }
         when {
             loading -> item(span = { GridItemSpan(cols) }) { Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) { Spinner() } }
-            error != null -> item(span = { GridItemSpan(cols) }) { EmptyHint("No se pudo buscar", error.orEmpty()) }
-            query.isNotBlank() && results.isEmpty() -> item(span = { GridItemSpan(cols) }) { EmptyHint("Sin resultados", "Prueba con otras palabras.") }
+            error != null -> item(span = { GridItemSpan(cols) }) { EmptyHint("No se pudo buscar", error.orEmpty(), icon = Icons.Filled.Search) }
+            query.isNotBlank() && results.isEmpty() -> item(span = { GridItemSpan(cols) }) { EmptyHint("Sin resultados", "Prueba con otras palabras.", icon = Icons.Filled.Search) }
             else -> itemsIndexed(results, key = { i, r -> i.toString() + (when (r) { is Item.V -> r.v.id; is Item.C -> r.c.url; is Item.P -> r.url }) }) { i, r ->
                 when (r) {
                     is Item.V -> {
-                        val queue = results.drop(i + 1).filterIsInstance<Item.V>().map { x -> x.v }.take(20)
-                        if (tv) VideoCard(r.v, onClick = { nav.play(r.v, queue) }, width = 190.dp, modifier = Modifier.rememberFocus(mem, r.v.id), onLongClick = { videoMenu.value = r.v })
-                        else PhoneVideoCard(r.v, onClick = { nav.play(r.v, queue) }, onLongClick = { videoMenu.value = r.v })
+                        if (tv) VideoCard(r.v, onClick = { nav.play(r.v, results.drop(i + 1).filterIsInstance<Item.V>().map { x -> x.v }.take(20)) }, width = 190.dp, modifier = Modifier.rememberFocus(mem, r.v.id), onLongClick = { videoMenu.value = r.v })
+                        else PhoneVideoCard(r.v, onClick = { nav.play(r.v, results.drop(i + 1).filterIsInstance<Item.V>().map { x -> x.v }.take(20)) }, onLongClick = { videoMenu.value = r.v })
                     }
                     is Item.C -> ChannelResult(r.c) { nav.channel(r.c) }
                     is Item.P -> PlaylistCard(r, { nav.go(Route.Playlist(r.url, r.name)) })

@@ -166,7 +166,7 @@ fun PlayerScreen(start: Video, queue: List<Video>, startAudioOnly: Boolean, mini
                 .setMaxVideoSize(Int.MAX_VALUE, if (built.adaptive && maxH > 0) maxH else Int.MAX_VALUE)
                 .setTrackTypeDisabled(MC.TRACK_TYPE_VIDEO, maxH == 0 && !built.isLive && built.adaptive)
                 .build()
-            player.setMediaSource(built.source, posMs.coerceAtLeast(0))
+            player.setMediaSource(built.source, if (built.isLive) MC.TIME_UNSET else posMs.coerceAtLeast(0))
             player.prepare()
             player.playWhenReady = play
             ui.error = null
@@ -284,6 +284,8 @@ fun PlayerScreen(start: Video, queue: List<Video>, startAudioOnly: Boolean, mini
                     http != null && (http.responseCode == 403 || http.responseCode == 410) && retry < 2 && !ui.offline -> { ui.flash("Reconectando…"); retry++ }
                     // Si YouTube no deja bajar las pistas sueltas, se cambia a su lista HLS
                     http != null && !ui.useHls && !ui.offline && !ui.info?.hlsUrl.isNullOrBlank() -> { ui.flash("Cambiando de servidor…"); ui.useHls = true; load(pos) }
+                    // En vivo con DASH falló: se usa la lista HLS
+                    ui.video.live && ui.how == "en vivo dash" && !ui.useHls && !network && !ui.info?.hlsUrl.isNullOrBlank() -> { ui.useHls = true; ui.flash("Cambiando de servidor…"); load(pos) }
                     // El aparato no pudo con ese formato: se cambia a uno más sencillo sin preguntar
                     decoder && !ui.offline && ui.autoFixes >= 2 && !ui.useHls && !ui.info?.hlsUrl.isNullOrBlank() -> { ui.useHls = true; ui.flash("Probando otro formato…"); load(pos) }
                     decoder && !ui.offline && ui.autoFixes < 3 -> {

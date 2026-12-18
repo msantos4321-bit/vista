@@ -304,6 +304,15 @@ private fun LiveBadge(ui: PlayerUi, tv: Boolean) {
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
             colors = ClickableSurfaceDefaults.colors(containerColor = if (atEdge) C.Live else Color(0x55FFFFFF), contentColor = White, focusedContainerColor = C.Live),
         ) { Text("● EN VIVO", fontSize = if (tv) 13.sp else 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) }
+        if (ui.duration > 60_000) {
+            Spacer(Modifier.width(8.dp))
+            Surface(
+                onClick = { ui.player.seekTo(0); ui.player.play(); ui.flash("Desde el inicio") },
+                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
+                colors = ClickableSurfaceDefaults.colors(containerColor = Color(0x55FFFFFF), contentColor = White, focusedContainerColor = C.Accent),
+            ) { Text("⏮ AL INICIO", fontSize = if (tv) 13.sp else 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) }
+        }
         if (!atEdge) Text("  −" + Fmt.clock(behind) + "  (toca «En vivo» para ir al directo)", color = Dim, fontSize = if (tv) 13.sp else 12.sp, maxLines = 1)
         else if (ui.duration > 60_000) Text("  Desliza la barra para regresar", color = Dim, fontSize = if (tv) 13.sp else 12.sp, maxLines = 1)
     }

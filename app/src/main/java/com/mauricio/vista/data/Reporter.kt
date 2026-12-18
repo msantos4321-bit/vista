@@ -155,6 +155,13 @@ object Reporter {
     @Volatile private var lastTick = SystemClock.uptimeMillis()
     private var lastReport = 0L
 
+    /** ¿La app está a la vista? Cuando está en segundo plano Android la congela y no es una falla. */
+    private fun inForeground(): Boolean = runCatching {
+        val i = ActivityManager.RunningAppProcessInfo()
+        ActivityManager.getMyMemoryState(i)
+        i.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+    }.getOrDefault(true)
+
     private fun startWatchdog() {
         val main = Handler(Looper.getMainLooper())
         val tick = object : Runnable {
@@ -163,9 +170,13 @@ object Reporter {
         main.post(tick)
         Thread({
             var reportedFor = 0L
+            var fgSince = SystemClock.uptimeMillis()
             while (true) {
                 SystemClock.sleep(1_000)
+                if (!inForeground()) { fgSince = SystemClock.uptimeMillis() + 5_000; continue }
                 val stuck = SystemClock.uptimeMillis() - lastTick
+                // Si la app acaba de volver al frente, el retraso es de cuando estaba dormida
+                if (SystemClock.uptimeMillis() < fgSince + 6_000) { lastTick = SystemClock.uptimeMillis(); continue }
                 if (stuck > 3_000 && reportedFor != lastTick) {
                     reportedFor = lastTick
                     val now = System.currentTimeMillis()

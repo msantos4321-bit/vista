@@ -3,6 +3,7 @@ package com.mauricio.vista.ui
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.PlayArrow
@@ -41,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
@@ -64,7 +68,9 @@ import com.mauricio.vista.data.Remote
 import com.mauricio.vista.data.SponsorBlock
 import com.mauricio.vista.data.Store
 import com.mauricio.vista.data.Video
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // ======================================================================
 // Biblioteca: historial y «Ver después»
@@ -104,7 +110,7 @@ fun LibraryScreen() {
     if (tv) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 26.dp, bottom = 60.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             item { Text("Biblioteca", color = C.Hi, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 28.dp)) }
-            if (history.isEmpty() && later.isEmpty()) item { EmptyHint("Todavía no has visto nada", "Aquí aparecerá lo que veas y lo que guardes para después.") }
+            if (history.isEmpty() && later.isEmpty()) item { EmptyHint("Todavía no has visto nada", "Aquí aparecerá lo que veas y lo que guardes para después.", icon = Icons.Filled.History) }
             item { listsRow() }
             if (later.isNotEmpty()) item { TvRow("Ver después", later, emptyMap(), mem, first) }
             if (history.isNotEmpty()) item { TvRow("Historial", history.map { it.video }, history.associate { it.video.id to it.progress }, mem, if (later.isEmpty()) first else null) }
@@ -134,7 +140,7 @@ fun LibraryScreen() {
                 if (tab == 1 && later.isNotEmpty()) Pill("Reproducir todo", false, { nav.playAll(later) }, icon = Icons.Filled.PlayArrow)
             }
         }
-        if (list.isEmpty()) item { EmptyHint(if (tab == 0) "Sin historial" else "Nada guardado", if (tab == 0) "Lo que veas aparecerá aquí." else "Mantén presionado un video y elige «Guardar en Ver después».") }
+        if (list.isEmpty()) item { EmptyHint(if (tab == 0) "Sin historial" else "Nada guardado", if (tab == 0) "Lo que veas aparecerá aquí." else "Mantén presionado un video y elige «Guardar en Ver después».", icon = if (tab == 0) Icons.Filled.History else Icons.Filled.Bookmarks) }
         itemsIndexed(list, key = { _, v -> v.id }) { i, v ->
             VideoRow(v, { nav.play(v, list.drop(i + 1).take(20)) }, Modifier.padding(horizontal = 8.dp), progress = progress[v.id] ?: 0f, onLongClick = { videoMenu.value = v })
         }
@@ -193,7 +199,7 @@ fun DownloadsScreen() {
                 color = C.Low, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
-        if (items.isEmpty()) item { EmptyHint("Sin descargas", "Lo que descargues aparecerá aquí y se verá aunque no tengas señal.") }
+        if (items.isEmpty()) item { EmptyHint("Sin descargas", "Lo que descargues aparecerá aquí y se verá aunque no tengas señal.", icon = Icons.Filled.Download) }
         items(items, key = { it.id }) { d ->
             val status = when (d.status) {
                 "espera" -> "En espera"
@@ -248,17 +254,23 @@ fun SettingsScreen() {
         if (uri != null) {
             importing = true
             uiScope.launch {
-                val bytes = runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-                val r = if (bytes == null) null else runCatching { Remote.importBytes(bytes) }.getOrNull()
-                importing = false
-                Toast.show(
-                    when {
-                        r == null -> "No pude leer ese archivo"
-                        r.second == 0 && Remote.lastZipFiles.isNotBlank() -> "Ese .zip no trae tus suscripciones (trae: ${Remote.lastZipFiles.take(120)}). En Takeout marca «suscripciones»."
-                        r.second == 0 -> "No encontré canales en ese archivo"
-                        else -> "Listo: ${r.first} canales nuevos (de ${r.second})"
-                    },
-                )
+                val bytes = withContext(Dispatchers.IO) {
+                    runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+                }
+                val r = if (bytes == null) null else withContext(Dispatchers.IO) {
+                    runCatching { Remote.importBytes(bytes) }.getOrNull()
+                }
+                withContext(Dispatchers.Main) {
+                    importing = false
+                    Toast.show(
+                        when {
+                            r == null -> "No pude leer ese archivo"
+                            r.second == 0 && Remote.lastZipFiles.isNotBlank() -> "Ese .zip no trae tus suscripciones (trae: ${Remote.lastZipFiles.take(120)}). En Takeout marca «suscripciones»."
+                            r.second == 0 -> "No encontré canales en ese archivo"
+                            else -> "Listo: ${r.first} canales nuevos (de ${r.second})"
+                        },
+                    )
+                }
             }
         }
     }
@@ -300,6 +312,7 @@ fun SettingsScreen() {
         }
         if (!tv) SettingRow("Seguir sonando al salir o con la pantalla apagada", if (Store.backgroundPlay) "Sí" else "No") { Store.backgroundPlay = !Store.backgroundPlay }
         SettingRow("Siguiente video automático", if (Store.autoplay) "Sí" else "No") { Store.autoplay = !Store.autoplay }
+        SettingRow("Audio en español (doblado) si existe", if (Store.preferDubbed) "Sí" else "No") { Store.preferDubbed = !Store.preferDubbed }
         SettingRow("Ocultar Shorts", if (Store.hideShorts) "Sí" else "No") { Store.hideShorts = !Store.hideShorts }
 
         Group("Recomendaciones")
@@ -314,8 +327,12 @@ fun SettingsScreen() {
 
         Group("Suscripciones (${subs.size})")
         // Menos canales = novedades más rápidas
-        val inactive6 = remember(subs.size, Feed.lastUpload.size) { Feed.inactive(6).size }
-        val inactive12 = remember(subs.size, Feed.lastUpload.size) { Feed.inactive(12).size }
+        val inactive6 by produceState(initialValue = 0, subs.size, Feed.lastUpload.size) {
+            value = withContext(Dispatchers.Default) { Feed.inactive(6).size }
+        }
+        val inactive12 by produceState(initialValue = 0, subs.size, Feed.lastUpload.size) {
+            value = withContext(Dispatchers.Default) { Feed.inactive(12).size }
+        }
         SettingRow("Quitar canales sin videos en 6 meses", if (Feed.lastUpload.isEmpty()) "Abre Suscripciones primero" else "$inactive6 canales") { if (inactive6 > 0) cleanMonths = 6 }
         SettingRow("Quitar canales sin videos en 1 año", if (Feed.lastUpload.isEmpty()) "Abre Suscripciones primero" else "$inactive12 canales") { if (inactive12 > 0) cleanMonths = 12 }
         if (tv) {
@@ -327,11 +344,18 @@ fun SettingsScreen() {
                 color = C.Low, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp),
             )
             SettingRow("Compartir mis suscripciones", "Archivo") {
-                runCatching {
-                    val f = java.io.File(ctx.cacheDir, "update").apply { mkdirs() }.resolve("vista-suscripciones.json")
-                    f.writeText(Remote.exportJson())
-                    val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
-                    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Compartir suscripciones"))
+                uiScope.launch {
+                    val f = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val file = java.io.File(ctx.cacheDir, "update").apply { mkdirs() }.resolve("vista-suscripciones.json")
+                            file.writeText(Remote.exportJson())
+                            file
+                        }.getOrNull()
+                    } ?: return@launch
+                    runCatching {
+                        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+                        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Compartir suscripciones"))
+                    }
                 }
             }
             SettingRow("Conectar otro aparato / pasar mi cuenta", Store.devices.size.let { if (it == 0) "Ninguno" else "$it conectados" }) { nav.go(Route.Connect) }
@@ -358,7 +382,9 @@ fun SettingsScreen() {
     choice?.let { c -> ChoiceDialog(c) { choice = null } }
     if (topicPickerOpen.value) TopicPicker { topicPickerOpen.value = false }
     if (cleanMonths > 0) {
-        val list = remember(cleanMonths) { Feed.inactive(cleanMonths) }
+        val list by produceState(initialValue = emptyList<com.mauricio.vista.data.Chan>(), cleanMonths) {
+            value = withContext(Dispatchers.Default) { Feed.inactive(cleanMonths) }
+        }
         ConfirmDialog(
             "¿Quitar ${list.size} canales?",
             "No han subido nada en ${if (cleanMonths == 12) "un año" else "$cleanMonths meses"}: " + list.take(8).joinToString(", ") { it.name.ifBlank { "sin nombre" } } + if (list.size > 8) " y ${list.size - 8} más." else ".",
@@ -392,7 +418,8 @@ fun SettingRow(title: String, value: String, modifier: Modifier = Modifier, onCl
     Surface(
         onClick = onClick, modifier = modifier.fillMaxWidth(),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(14.dp)),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.01f),
+        border = ClickableSurfaceDefaults.border(border = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(0.5.dp, C.Line))),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.01f, pressedScale = 0.98f),
         colors = ClickableSurfaceDefaults.colors(containerColor = C.Panel, contentColor = C.Hi, focusedContainerColor = C.Hi, focusedContentColor = C.Bg, pressedContainerColor = C.Panel2),
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -489,6 +516,13 @@ fun ConnectScreen() {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 receive()
                 Spacer(Modifier.height(6.dp))
+                ActionButton("Sincronizar suscripciones con mis aparatos", {
+                    scope.launch {
+                        Toast.show("Sincronizando…")
+                        val n = Remote.syncSubs()
+                        Toast.show(if (n > 0) "Listo: tus suscripciones quedaron iguales en $n aparato(s)" else "No encontré otros aparatos con Vista abierta en este Wi-Fi")
+                    }
+                }, primary = true)
                 ActionButton("Regresar", { nav.back() })
             }
             if (addr != null) QrCode(addr, Modifier.size(240.dp))
@@ -521,6 +555,13 @@ fun ConnectScreen() {
                 }
             }
         }
+        ActionButton("Sincronizar suscripciones con mis aparatos", {
+            scope.launch {
+                Toast.show("Sincronizando…")
+                val n = Remote.syncSubs()
+                Toast.show(if (n > 0) "Listo: tus suscripciones quedaron iguales en $n aparato(s)" else "No encontré otros aparatos con Vista abierta en este Wi-Fi")
+            }
+        }, icon = Icons.Filled.Cast, primary = true)
         // Buscar sin escanear códigos
         ActionButton(if (scanning) "Buscando en tu Wi-Fi…" else "Buscar teles y aparatos en mi Wi-Fi", { scanNet() }, icon = Icons.Filled.Search)
         found.forEach { (host, o) ->
