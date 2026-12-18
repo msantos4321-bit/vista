@@ -1,5 +1,5 @@
 // Vista para Windows: servidor local (solo modulos incluidos de Node).
-const VERSION = 1;
+const VERSION = 2;
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const { spawn } = require('child_process');
 
