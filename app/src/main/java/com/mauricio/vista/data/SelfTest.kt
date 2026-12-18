@@ -34,6 +34,7 @@ object SelfTest {
                 val info = StreamInfo.getInfo(ServiceList.YouTube, Yt.watchUrl("aqz-KE-bpKQ"))
                 val audio = info.audioStreams.firstOrNull { it.isUrl }
                 Log.i(TAG, "OK extraccion ${System.currentTimeMillis() - t0} ms · video=${info.videoOnlyStreams.size} audio=${info.audioStreams.size} muxed=${info.videoStreams.size}")
+                Log.i(TAG, "INFO audio idiomas=" + info.audioStreams.mapNotNull { runCatching { it.audioLocale?.toLanguageTag() }.getOrNull() }.distinct() + " · titulo=" + info.name + " · hlsVivo=" + !info.hlsUrl.isNullOrBlank() + " dash=" + !info.dashMpdUrl.isNullOrBlank())
                 if (audio != null) {
                     val t1 = System.currentTimeMillis()
                     val url = audio.content + "&range=0-1048575"

@@ -247,6 +247,11 @@ object Store {
         get() = sp.getBoolean("autoplay", true)
         set(v) { sp.edit().putBoolean("autoplay", v).apply(); tick() }
 
+    /** Audio doblado al español cuando el video lo tiene (si no, el original). */
+    var preferDubbed: Boolean
+        get() = sp.getBoolean("dubbed", true)
+        set(v) { sp.edit().putBoolean("dubbed", v).apply(); tick() }
+
     var hideShorts: Boolean
         get() = sp.getBoolean("hideShorts", true)
         set(v) { sp.edit().putBoolean("hideShorts", v).apply(); tick() }
@@ -323,7 +328,7 @@ object Store {
         return org.json.JSONObject().put("vista", 2).put("subs", subsA).put("later", laterA).put("history", histA)
             .put("topics", JSONArray(topics)).put("hidden", JSONArray(hiddenVideos.toList())).put("blocked", JSONArray(blockedChannels.toList()))
             .put("qWifi", qualityWifi).put("qData", qualityData).put("speed", speed.toDouble()).put("sb", sponsorBlock)
-            .put("sbCats", JSONArray(sbCategories.toList())).put("subs_lang", subtitles).put("hideShorts", hideShorts).put("autoplay", autoplay)
+            .put("sbCats", JSONArray(sbCategories.toList())).put("subs_lang", subtitles).put("dubbed", preferDubbed).put("hideShorts", hideShorts).put("autoplay", autoplay)
             .put("listas", Playlists.toJson())
             .put("lic", License.code)
     }
@@ -356,6 +361,7 @@ object Store {
         if (o.has("sb")) e.putBoolean("sb", o.optBoolean("sb", true))
         strs("sbCats").takeIf { it.isNotEmpty() }?.let { e.putStringSet("sbCats", it.toSet()) }
         if (o.has("subs_lang")) e.putString("subs_lang", o.optString("subs_lang"))
+        if (o.has("dubbed")) e.putBoolean("dubbed", o.optBoolean("dubbed", true))
         if (o.has("hideShorts")) e.putBoolean("hideShorts", o.optBoolean("hideShorts", true))
         if (o.has("autoplay")) e.putBoolean("autoplay", o.optBoolean("autoplay", true))
         e.apply(); tick()

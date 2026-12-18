@@ -312,6 +312,7 @@ fun SettingsScreen() {
         }
         if (!tv) SettingRow("Seguir sonando al salir o con la pantalla apagada", if (Store.backgroundPlay) "Sí" else "No") { Store.backgroundPlay = !Store.backgroundPlay }
         SettingRow("Siguiente video automático", if (Store.autoplay) "Sí" else "No") { Store.autoplay = !Store.autoplay }
+        SettingRow("Audio en español (doblado) si existe", if (Store.preferDubbed) "Sí" else "No") { Store.preferDubbed = !Store.preferDubbed }
         SettingRow("Ocultar Shorts", if (Store.hideShorts) "Sí" else "No") { Store.hideShorts = !Store.hideShorts }
 
         Group("Recomendaciones")
@@ -515,6 +516,13 @@ fun ConnectScreen() {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 receive()
                 Spacer(Modifier.height(6.dp))
+                ActionButton("Sincronizar suscripciones con mis aparatos", {
+                    scope.launch {
+                        Toast.show("Sincronizando…")
+                        val n = Remote.syncSubs()
+                        Toast.show(if (n > 0) "Listo: tus suscripciones quedaron iguales en $n aparato(s)" else "No encontré otros aparatos con Vista abierta en este Wi-Fi")
+                    }
+                }, primary = true)
                 ActionButton("Regresar", { nav.back() })
             }
             if (addr != null) QrCode(addr, Modifier.size(240.dp))
@@ -547,6 +555,13 @@ fun ConnectScreen() {
                 }
             }
         }
+        ActionButton("Sincronizar suscripciones con mis aparatos", {
+            scope.launch {
+                Toast.show("Sincronizando…")
+                val n = Remote.syncSubs()
+                Toast.show(if (n > 0) "Listo: tus suscripciones quedaron iguales en $n aparato(s)" else "No encontré otros aparatos con Vista abierta en este Wi-Fi")
+            }
+        }, icon = Icons.Filled.Cast, primary = true)
         // Buscar sin escanear códigos
         ActionButton(if (scanning) "Buscando en tu Wi-Fi…" else "Buscar teles y aparatos en mi Wi-Fi", { scanNet() }, icon = Icons.Filled.Search)
         found.forEach { (host, o) ->

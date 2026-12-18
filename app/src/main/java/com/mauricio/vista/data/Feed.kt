@@ -68,6 +68,7 @@ object Feed {
     @Volatile private var loaded = kotlinx.coroutines.CompletableDeferred<Unit>()
 
     fun init(ctx: Context) {
+        Titles.init(ctx)
         val file = File(Profiles.dir(ctx), "feed.json")
         cache = file
         chans.clear(); _videos.value = emptyList(); _state.value = State.Empty; lastUpload = emptyMap()
@@ -125,6 +126,7 @@ object Feed {
             .sortedByDescending { it.publishedMs }
             .take(1500)
             .toList()
+            .let { Titles.apply(it) }
         _videos.value = all
         if (_state.value !is State.Loading) _state.value = if (all.isEmpty()) State.Empty else State.Ready
     }
@@ -177,7 +179,7 @@ object Feed {
             val last = lastUpload[k] ?: 0L
             (aff[k] ?: 0.0) * 3 + if (last > 0) Math.exp(-((now - last) / 86_400_000.0) / 7.0) else 0.5
         }
-        if (due.isEmpty()) { rebuild(); return@withLock }
+        if (due.isEmpty()) { rebuild(); hydrateLater(); return@withLock }
 
         _state.value = State.Loading(0, due.size)
         val done = AtomicInteger()
@@ -214,7 +216,23 @@ object Feed {
         withContext(Dispatchers.IO) { save() }
         // Después, en calma: la duración de lo nuevo (el RSS no la trae)
         bg.launch { runCatching { Durations.fill(_videos.value, if (Recs.lightMode) 15 else 30) } }
+        hydrateLater()
     } }
+
+    private var hydrating = false
+
+    /** Lo que se ve en pantalla se completa en segundo plano con los títulos y nombres en español. */
+    private fun hydrateLater() {
+        if (hydrating) return
+        hydrating = true
+        bg.launch {
+            try {
+                val visible = _videos.value.take(80)
+                if (Titles.hydrate(visible, if (Recs.lightMode) 6 else 12)) rebuild()
+            } catch (_: Throwable) {
+            } finally { hydrating = false }
+        }
+    }
 
     private fun save() {
         runCatching {
