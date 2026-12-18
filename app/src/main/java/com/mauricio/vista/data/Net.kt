@@ -51,7 +51,10 @@ object Net {
     suspend fun io(): CoroutineContext = if (coroutineContext[BackgroundKey] != null) background else Dispatchers.IO
 
     fun get(url: String, c: OkHttpClient = client): String {
-        c.newCall(Request.Builder().url(url).header("User-Agent", UA).build()).execute().use { r ->
+        val rb = Request.Builder().url(url).header("User-Agent", UA)
+        // Sin idioma, YouTube entrega los títulos traducidos al inglés en la lista de novedades
+        if (url.contains("youtube.com")) rb.header("Accept-Language", "es-MX,es;q=0.9,en;q=0.4").header("Cookie", "PREF=hl=es&gl=MX")
+        c.newCall(rb.build()).execute().use { r ->
             if (!r.isSuccessful) throw java.io.IOException("HTTP ${r.code}")
             return r.body?.string().orEmpty()
         }
