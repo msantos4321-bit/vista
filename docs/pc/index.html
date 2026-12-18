@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="es-MX" data-tema="oscuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Vista</title>
+<link rel="icon" href="data:,">
+<script>
+try { if (localStorage.getItem('vista-tema') === 'claro') document.documentElement.setAttribute('data-tema', 'claro'); } catch (e) {}
+</script>
+<style>
+:root{
+  --fondo:#0b1220; --tarjeta:#141c2e; --suave:#1b2438;
+  --texto:#e8edf7; --texto-suave:#93a1bb; --texto-tenue:#6b7a96;
+  --acento:#5b9dff; --sobre-acento:#08101f;
+  --linea:rgba(226,232,240,.1);
+  --verde:#4ade80; --rojo:#f87171; --ambar:#fbbf24;
+  --vidrio:rgba(20,28,46,.72);
+  --vidrio-claro:rgba(255,255,255,.55);
+  --borde-vidrio:rgba(255,255,255,.18);
+  --sombra:0 8px 30px rgba(0,0,0,.32);
+  --radio:18px; --radio-sm:14px;
+}
+html[data-tema="claro"]{
+  --fondo:#f5f5f7; --tarjeta:#ffffff; --suave:#eef1f6;
+  --texto:#1d1d1f; --texto-suave:#4b5568; --texto-tenue:#8a94a6;
+  --acento:#0071e3; --sobre-acento:#ffffff;
+  --linea:rgba(15,23,42,.1);
+  --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706;
+  --vidrio:rgba(255,255,255,.72);
+  --borde-vidrio:rgba(255,255,255,.55);
+  --sombra:0 10px 40px rgba(0,0,0,.06);
+}
+*{box-sizing:border-box}
+html{overflow-x:clip}
+html,body{max-width:100%}
+body{
+  margin:0;background:var(--fondo);color:var(--texto);overflow-x:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:15px;line-height:1.45;font-weight:400;-webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+}
+h1,h2,h3{font-weight:700;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+button,.chip,.tab,.btn,.icon-btn{transition:transform 120ms ease,background 120ms ease,border-color 120ms ease,color 120ms ease,opacity 120ms ease}
+button:active{transform:scale(.97)}
+.oculto{display:none !important}
+#importar{display:none}
+
+/* Barra superior */
+.barra-contenido{
+  position:fixed;top:0;left:0;right:0;z-index:60;height:56px;
+  display:flex;align-items:center;gap:10px;padding:0 18px;
+  background:var(--vidrio);
+  backdrop-filter:blur(10px) saturate(160%);-webkit-backdrop-filter:blur(10px) saturate(160%);
+  border-bottom:1px solid var(--linea);
+}
+.marca{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:700;letter-spacing:-.02em;flex:none}
+.marca .logo{width:30px;height:30px;border-radius:9px;background:var(--acento);color:var(--sobre-acento);display:grid;place-items:center}
+.marca .logo svg{width:17px;height:17px}
+.tabs{display:flex;align-items:center;gap:2px;flex:none}
+.tab{
+  display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--texto-suave);
+  padding:8px 10px;border-radius:10px;font-weight:600;font-size:14px;white-space:nowrap;
+}
+.tab svg{width:17px;height:17px}
+.tab:hover{background:var(--suave);color:var(--texto)}
+.tab.activo{color:var(--acento);background:var(--suave)}
+.buscador{flex:1;min-width:0;display:flex;align-items:center}
+.buscador .campo{
+  flex:1;min-width:0;display:flex;align-items:center;gap:4px;background:var(--tarjeta);
+  border:1px solid var(--linea);border-radius:12px;padding:0 4px 0 12px;box-shadow:var(--sombra);
+}
+.buscador input{flex:1;min-width:0;border:0;background:transparent;padding:9px 0;outline:none}
+.buscador input::placeholder{color:var(--texto-tenue)}
+.buscador #btn-buscar{
+  display:inline-grid;place-items:center;width:32px;height:32px;border:0;border-radius:9px;background:transparent;color:var(--texto-suave);flex:none;
+}
+.buscador #btn-buscar:hover{background:var(--suave);color:var(--acento)}
+.acciones-barra{display:flex;align-items:center;gap:8px;flex:none}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  border:1px solid var(--linea);background:var(--tarjeta);border-radius:11px;padding:8px 12px;
+  font-weight:600;font-size:14px;color:var(--texto);white-space:nowrap;box-shadow:var(--sombra);
+}
+.btn:hover{border-color:var(--acento)}
+.btn.principal{background:var(--acento);color:var(--sobre-acento);border-color:transparent}
+.icon-btn{
+  position:relative;display:inline-grid;place-items:center;width:38px;height:38px;border-radius:11px;
+  border:1px solid var(--linea);background:var(--tarjeta);box-shadow:var(--sombra);flex:none;
+}
+.icon-btn:hover{border-color:var(--acento)}
+#btn-descargas{position:relative}
+#cuenta-desc{
+  position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;
+  background:var(--acento);color:var(--sobre-acento);font-size:11px;font-weight:700;line-height:18px;text-align:center;
+}
+html[data-tema="oscuro"] .ico-luna{display:block}
+html[data-tema="oscuro"] .ico-sol{display:none}
+html[data-tema="claro"] .ico-luna{display:none}
+html[data-tema="claro"] .ico-sol{display:block}
+
+/* Aviso de enlace copiado */
+#banner-enlace{
+  position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:70;
+  display:flex;align-items:center;gap:10px;max-width:min(92vw,640px);
+  padding:9px 12px 9px 16px;border-radius:14px;
+  background:var(--vidrio);border:1px solid var(--borde-vidrio);box-shadow:var(--sombra);
+  backdrop-filter:blur(10px) saturate(160%);-webkit-backdrop-filter:blur(10px) saturate(160%);
+  font-size:13.5px;font-weight:600;
+}
+#banner-enlace .cerrar{display:inline-grid;place-items:center;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--texto-suave)}
+#banner-enlace .cerrar:hover{background:var(--suave)}
+
+.main{padding:74px 24px 48px;width:100%;min-width:0}
+.pantalla{display:none;animation:subir 200ms ease both}
+.pantalla.activa{display:block}
+@keyframes subir{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.vacio{
+  background:var(--tarjeta);border:1px dashed var(--linea);border-radius:var(--radio);
+  padding:40px 22px;text-align:center;box-shadow:var(--sombra);
+}
+.vacio.chico{padding:22px 14px}
+.vacio .ico{width:54px;height:54px;border-radius:15px;background:var(--suave);color:var(--acento);display:grid;place-items:center;margin:0 auto 12px}
+.vacio .ico svg{width:26px;height:26px}
+.vacio h3{font-size:17px;margin-bottom:6px}
+.vacio p{margin:0 auto 15px;color:var(--texto-suave);max-width:480px;font-size:14px}
+.vacio-acciones{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* Franja de canales */
+.canales-fila{
+  display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 10px;margin-bottom:10px;min-width:0;
+}
+.canales-fila::-webkit-scrollbar{height:7px}
+.canales-fila::-webkit-scrollbar-thumb{background:var(--linea);border-radius:99px}
+.canal-chip{
+  flex:none;display:inline-flex;align-items:center;gap:8px;max-width:200px;
+  padding:6px 11px 6px 6px;border-radius:99px;border:1px solid var(--linea);
+  background:var(--tarjeta);color:var(--texto);font-weight:600;font-size:13px;box-shadow:var(--sombra);
+}
+.canal-chip:hover{border-color:var(--acento)}
+.canal-chip .nombre{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.punto{width:8px;height:8px;border-radius:50%;background:var(--acento);flex:none}
+
+/* Chips de filtro */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 16px}
+.chip{
+  border:1px solid var(--linea);background:var(--tarjeta);color:var(--texto-suave);
+  border-radius:99px;padding:6px 14px;font-size:13.5px;font-weight:600;
+}
+.chip:hover{border-color:var(--acento);color:var(--texto)}
+.chip.activo{background:var(--acento);color:var(--sobre-acento);border-color:transparent}
+
+/* Cuadricula y tarjetas */
+.grid,.cuadricula{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;min-width:0}
+.tarjeta{
+  position:relative;background:var(--tarjeta);border:1px solid var(--linea);border-radius:var(--radio);
+  overflow:hidden;box-shadow:var(--sombra);cursor:pointer;min-width:0;
+  transition:transform 150ms ease,box-shadow 150ms ease;
+}
+.tarjeta:hover{transform:translateY(-2px);box-shadow:0 12px 34px rgba(0,0,0,.28)}
+html[data-tema="claro"] .tarjeta:hover{box-shadow:0 12px 34px rgba(15,23,42,.12)}
+.thumb{position:relative;aspect-ratio:16/9;background:var(--suave);overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.acciones{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;align-items:center}
+.accion{
+  display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border-radius:50%;
+  color:#111827;border:1px solid rgba(255,255,255,.6);box-shadow:0 2px 10px rgba(0,0,0,.22);
+  backdrop-filter:blur(10px) saturate(160%);-webkit-backdrop-filter:blur(10px) saturate(160%);
+}
+html[data-tema="oscuro"] .accion{background:rgba(255,255,255,.72);color:#111827}
+html[data-tema="claro"] .accion{background:rgba(255,255,255,.78);color:#111827}
+.accion:hover{border-color:var(--acento);transform:translateY(-1px)}
+.accion.activo{background:var(--acento);color:var(--sobre-acento);border-color:transparent}
+.accion svg{width:16px;height:16px}
+.info{display:flex;gap:10px;align-items:flex-start;padding:10px 12px 12px;min-width:0}
+.info-texto{flex:1;min-width:0}
+.info .titulo{
+  font-weight:600;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden;min-height:39px;overflow-wrap:anywhere;
+}
+.info .meta{
+  margin-top:4px;font-size:13px;color:var(--texto-suave);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;
+}
+.canal-link{color:inherit;cursor:pointer}
+.canal-link:hover{color:var(--acento);text-decoration:underline}
+.avatar{
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;overflow:hidden;
+  font-weight:700;font-size:12.5px;flex:none;letter-spacing:-.02em;
+}
+.avatar.grande{width:72px;height:72px;font-size:24px}
+.avatar.mini{width:32px;height:32px;font-size:11px}
+.avatar img{width:100%;height:100%;object-fit:cover}
+
+/* Esqueletos */
+.tarjeta.esqueleto{cursor:default;animation:none}
+.sk-line{height:12px;border-radius:6px;background:var(--suave);margin-top:8px;animation:pulso 1.2s ease infinite}
+.sk-line.corta{width:55%}
+@keyframes pulso{0%,100%{opacity:.45}50%{opacity:1}}
+
+/* Suscripciones */
+#p-subs .subs-layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:start}
+.subs-izq{
+  background:var(--tarjeta);border:1px solid var(--linea);border-radius:var(--radio);box-shadow:var(--sombra);
+  padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0;
+  max-height:calc(100vh - 100px);overflow-y:auto;
+}
+.subs-acciones{display:flex;gap:8px;flex-wrap:wrap}
+.subs-acciones .btn{flex:1;padding:8px 9px;font-size:13px}
+#filtro-canales{
+  width:100%;border:1px solid var(--linea);background:var(--fondo);border-radius:10px;
+  padding:8px 10px;outline:none;font-size:13.5px;
+}
+#filtro-canales:focus{border-color:var(--acento)}
+#subs-conteo{margin:0;color:var(--texto-suave);font-size:12.5px;padding:0 2px}
+.lista-canales{display:flex;flex-direction:column;gap:2px;min-width:0}
+.canal{
+  display:flex;align-items:center;gap:10px;height:48px;min-height:48px;padding:0 8px;
+  border-radius:10px;cursor:pointer;min-width:0;border:1px solid transparent;
+}
+.canal:hover,.canal.activo{background:var(--suave)}
+.canal-nombre{flex:1;min-width:0;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quitar{
+  display:inline-grid;place-items:center;width:28px;height:28px;border:0;border-radius:8px;
+  background:transparent;color:var(--texto-suave);flex:none;padding:0;
+}
+.quitar:hover{background:var(--rojo);color:#fff}
+.quitar svg{width:15px;height:15px}
+.subs-der{min-width:0}
+.subs-der h2{font-size:16px;margin:4px 0 12px}
+
+/* Vista de canal */
+.canal-cab{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:var(--tarjeta);border:1px solid var(--linea);border-radius:var(--radio);
+  padding:16px 18px;margin-bottom:18px;box-shadow:var(--sombra);
+}
+.canal-cab h1{font-size:22px;letter-spacing:-.01em;flex:1;min-width:120px;overflow-wrap:anywhere}
+.canal-cab .btn{margin-left:auto}
+
+/* Modo teatro */
+#p-ver.activa{display:block}
+.teatro{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.teatro-izq{min-width:0}
+.escena{
+  position:relative;aspect-ratio:16/9;background:#08101f;border-radius:var(--radio);
+  overflow:hidden;box-shadow:var(--sombra);
+}
+.escena video{width:100%;height:100%;display:block;object-fit:contain;background:#08101f}
+#audio{display:none}
+.rep-capa{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  padding:20px;text-align:center;color:var(--texto);background:var(--vidrio);
+  backdrop-filter:blur(10px) saturate(160%);-webkit-backdrop-filter:blur(10px) saturate(160%);
+}
+.rep-capa p{margin:0;font-size:14.5px;max-width:420px}
+.teatro-titulo{font-size:21px;letter-spacing:-.01em;margin:14px 0 4px;overflow-wrap:anywhere}
+.teatro-canal{margin:0 0 12px;color:var(--texto-suave);font-size:14px}
+.teatro-acciones{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.teatro-acciones .btn{padding:8px 11px;font-size:13.5px}
+.velocidades{display:inline-flex;gap:4px;padding:3px;border:1px solid var(--linea);border-radius:11px;background:var(--tarjeta)}
+.vel{border:0;background:transparent;border-radius:8px;padding:5px 8px;font-size:12.5px;font-weight:600;color:var(--texto-suave)}
+.vel:hover{color:var(--texto)}
+.vel.activo{background:var(--acento);color:var(--sobre-acento)}
+.teatro-der{min-width:0;background:var(--tarjeta);border:1px solid var(--linea);border-radius:var(--radio);padding:14px;box-shadow:var(--sombra)}
+.teatro-der h2{font-size:16px;margin-bottom:12px}
+.cola{display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 220px);overflow-y:auto;min-width:0}
+.cola-vacia{color:var(--texto-suave);font-size:13.5px;margin:0}
+.tarjeta.compacta{display:flex;align-items:stretch;border-radius:var(--radio-sm)}
+.tarjeta.compacta:hover{transform:none}
+.tarjeta.compacta .thumb{width:120px;min-width:120px;flex:0 0 120px;aspect-ratio:16/9}
+.tarjeta.compacta .info{padding:8px 10px;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.tarjeta.compacta .info .titulo{font-size:13px;min-height:0;line-height:1.3}
+.tarjeta.compacta .info .meta{margin-top:0;font-size:12px}
+
+/* Cajon de descargas */
+.cajon{
+  position:fixed;top:0;right:0;bottom:0;width:min(390px,92vw);z-index:90;
+  display:flex;flex-direction:column;
+  background:var(--vidrio);border-left:1px solid var(--borde-vidrio);
+  backdrop-filter:blur(10px) saturate(160%);-webkit-backdrop-filter:blur(10px) saturate(160%);
+  box-shadow:var(--sombra);transform:translateX(102%);visibility:hidden;
+  transition:transform 200ms ease,visibility 200ms ease;
+}
+.cajon.abierto{transform:none;visibility:visible}
+.cajon-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--linea)}
+.cajon-cab h2{font-size:18px}
+.cajon-cuerpo{flex:1;min-height:0;overflow-y:auto;padding:14px 18px;display:flex;flex-direction:column;gap:12px}
+.cajon-pie{padding:12px 18px;border-top:1px solid var(--linea);display:flex;justify-content:flex-end}
+.trabajo{background:var(--tarjeta);border:1px solid var(--linea);border-radius:var(--radio-sm);padding:11px 13px;box-shadow:var(--sombra);display:flex;flex-direction:column;gap:8px}
+.trabajo-linea{display:flex;align-items:center;gap:8px}
+.trabajo-nombre{font-weight:600;font-size:13.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trabajo-estado{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--suave);color:var(--texto-suave);flex:none}
+.trabajo-estado.listo{color:var(--verde)}
+.trabajo-estado.error{color:var(--rojo)}
+.trabajo-estado.bajando{color:var(--acento)}
+.trabajo-pct{font-size:12px;color:var(--texto-suave);width:40px;text-align:right;flex:none}
+.barra{height:6px;border-radius:99px;background:var(--suave);overflow:hidden}
+.barra span{display:block;height:100%;background:var(--acento);border-radius:99px;transition:width 300ms ease}
+.trabajo.error .barra span{background:var(--rojo)}
+.trabajo-detalle{font-size:12px;color:var(--texto-suave);overflow-wrap:anywhere}
+.trabajo-detalle.error{color:var(--rojo)}
+
+/* Busqueda */
+.cabecera{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;flex-wrap:wrap}
+.cabecera h1{font-size:22px;letter-spacing:-.02em}
+.cabecera p{margin:2px 0 0;color:var(--texto-suave);font-size:13.5px}
+
+/* Toast */
+#toast{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:130;
+  display:flex;align-items:center;gap:10px;max-width:min(92vw,480px);
+  background:var(--vidrio);color:var(--texto);border:1px solid var(--borde-vidrio);
+  backdrop-filter:blur(10px) saturate(160%);-webkit-backdrop-filter:blur(10px) saturate(160%);
+  box-shadow:var(--sombra);border-radius:14px;padding:10px 14px;font-size:13.5px;font-weight:600;
+  text-align:left;
+}
+#toast.exito{color:var(--verde)}
+#toast.error{color:var(--rojo)}
+#toast .toast-accion{
+  border:0;background:var(--acento);color:var(--sobre-acento);border-radius:9px;
+  padding:6px 11px;font-size:13px;font-weight:700;white-space:nowrap;flex:none;
+}
+#toast .toast-accion:hover{filter:brightness(1.06)}
+
+#btn-mas{display:flex;margin:22px auto 0}
+
+@media (max-width:900px){
+  .teatro{grid-template-columns:1fr}
+  .cola{max-height:none}
+  #p-subs .subs-layout{grid-template-columns:1fr}
+  .subs-izq{max-height:320px}
+}
+@media (max-width:760px){
+  .barra-contenido{gap:6px;padding:0 10px}
+  .txt-largo,.tab span,.marca .marca-txt{display:none}
+  .tab{padding:0;min-width:44px;min-height:44px;justify-content:center}
+  .buscador .campo{padding:0 2px 0 8px}
+  .buscador input{padding:8px 0;font-size:13.5px}
+  .main{padding:68px 12px 40px}
+  .grid,.cuadricula{gap:14px}
+  .canal-cab{padding:12px}
+  .teatro-titulo{font-size:18px}
+  .teatro-acciones .btn{padding:7px 9px;font-size:13px}
+  #banner-enlace{flex-wrap:wrap;justify-content:center}
+}
+@media (max-width:560px){
+  .grid,.cuadricula{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
+  button:hover,.tarjeta:hover{transform:none}
+}
+</style>
+</head>
+<body>
+<header class="barra-contenido">
+  <div class="marca">
+    <span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><path d="m10 8.5 5.5 3.5L10 15.5z"/></svg></span>
+    <span class="marca-txt">Vista</span>
+  </div>
+  <nav class="tabs" aria-label="Navegación principal">
+    <button type="button" class="tab activo" data-ir="inicio" aria-label="Inicio" title="Inicio" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-8h4v8"/></svg>
+      <span>Inicio</span>
+    </button>
+    <button type="button" class="tab" data-ir="subs" aria-label="Suscripciones" title="Suscripciones">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.6 6 6"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.8"/><path d="M17.5 14.2c2.1.7 3.5 2.7 3.5 5.1"/></svg>
+      <span>Suscripciones</span>
+    </button>
+    <button type="button" class="tab" data-ir="luego" aria-label="Ver después" title="Ver después">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+      <span>Ver después</span>
+    </button>
+  </nav>
+  <div class="buscador" role="search">
+    <div class="campo">
+      <input id="enlace" type="text" placeholder="Buscar en YouTube o pegar enlace" autocomplete="off" spellcheck="false" aria-label="Buscar en YouTube o pegar enlace">
+      <button type="button" id="btn-buscar" aria-label="Buscar" title="Buscar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="acciones-barra">
+    <button type="button" class="btn" id="btn-sincronizar" aria-label="Sincronizar" title="Sincronizar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4.5V9h-4.5"/></svg>
+      <span class="txt-largo">Sincronizar</span>
+    </button>
+    <button type="button" class="btn" id="btn-descargas" aria-label="Descargas" title="Descargas">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M4 19h16"/></svg>
+      <span class="txt-largo">Descargas</span>
+      <span id="cuenta-desc">0</span>
+    </button>
+    <button type="button" class="icon-btn" id="btn-tema" aria-label="Cambiar tema" title="Cambiar tema">
+      <svg class="ico-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
+      <svg class="ico-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+
+<div id="banner-enlace" class="oculto" role="region" aria-label="Enlace copiado">
+  <span>Enlace de YouTube copiado</span>
+  <button type="button" class="btn principal" id="banner-ver">Ver ahora</button>
+  <button type="button" class="btn" id="banner-descargar">Descargar</button>
+  <button type="button" class="cerrar" id="banner-cerrar" aria-label="Cerrar aviso" title="Cerrar">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </button>
+</div>
+
+<main class="main">
+  <section class="pantalla activa" id="p-inicio"></section>
+
+  <section class="pantalla" id="p-subs">
+    <div class="subs-layout">
+      <div class="subs-izq">
+        <div class="subs-acciones">
+          <button type="button" class="btn" id="btn-sincronizar2">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4.5V9h-4.5"/></svg>
+            Sincronizar
+          </button>
+          <button type="button" class="btn" id="btn-importar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M4 16v3h16v-3"/></svg>
+            Importar archivo
+          </button>
+          <input id="importar" type="file" accept="*/*" aria-label="Importar archivo de suscripciones" hidden>
+        </div>
+        <input id="filtro-canales" type="text" placeholder="Filtrar canales" autocomplete="off" spellcheck="false" aria-label="Filtrar canales">
+        <p id="subs-conteo">Sin canales todavía</p>
+        <div id="lista-canales" class="lista-canales"></div>
+      </div>
+      <div class="subs-der" id="subs-der"></div>
+    </div>
+  </section>
+
+  <section class="pantalla" id="p-canal">
+    <div class="canal-cab">
+      <button type="button" class="btn" id="canal-volver">‹ Volver</button>
+      <div class="avatar grande" id="canal-avatar"></div>
+      <h1 id="canal-nombre">Canal</h1>
+      <button type="button" class="btn" id="canal-quitar">Dejar de seguir</button>
+    </div>
+    <div id="cuadricula-canal" class="grid"></div>
+  </section>
+
+  <section class="pantalla" id="p-luego"></section>
+
+  <section class="pantalla" id="p-buscar">
+    <div class="cabecera">
+      <div>
+        <h1>Buscar</h1>
+        <p>Encuentra videos en YouTube.</p>
+      </div>
+    </div>
+    <div id="buscar-zona"></div>
+  </section>
+
+  <section class="pantalla" id="p-ver">
+    <div class="teatro">
+      <div class="teatro-izq">
+        <div class="escena" id="escena">
+          <video id="video" controls autoplay playsinline class="oculto"></video>
+          <audio id="audio"></audio>
+          <div id="rep-cargando" class="rep-capa">Cargando...</div>
+          <div id="rep-error" class="rep-capa oculto" role="alert">
+            <p id="rep-error-msg"></p>
+            <button type="button" class="btn principal" id="rep-reintentar">Reintentar</button>
+          </div>
+        </div>
+        <h1 class="teatro-titulo" id="rep-titulo">Video</h1>
+        <p class="teatro-canal" id="rep-canal"></p>
+        <div class="teatro-acciones">
+          <button type="button" class="btn" id="rep-volver">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>
+            Volver
+          </button>
+          <button type="button" class="btn principal" id="rep-descargar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M4 19h16"/></svg>
+            Descargar
+          </button>
+          <button type="button" class="btn" id="rep-audio">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+            Solo audio
+          </button>
+          <button type="button" class="btn" id="rep-luego" data-luego="" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+            Ver después
+          </button>
+          <span class="velocidades" aria-label="Velocidad">
+            <button type="button" class="vel" data-vel="0.75">0.75×</button>
+            <button type="button" class="vel activo" data-vel="1">1×</button>
+            <button type="button" class="vel" data-vel="1.25">1.25×</button>
+            <button type="button" class="vel" data-vel="1.5">1.5×</button>
+            <button type="button" class="vel" data-vel="2">2×</button>
+          </span>
+          <button type="button" class="btn" id="rep-pantalla">Pantalla completa</button>
+          <button type="button" class="btn" id="rep-vivo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/></svg>
+            Grabar desde el inicio
+          </button>
+        </div>
+      </div>
+      <div class="teatro-der">
+        <h2>A continuación</h2>
+        <div id="cola" class="cola"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="cajon-descargas" class="cajon" role="dialog" aria-label="Descargas" aria-hidden="true">
+  <div class="cajon-cab">
+    <h2>Descargas</h2>
+    <button type="button" class="icon-btn" id="btn-cerrar-cajon" aria-label="Cerrar descargas" title="Cerrar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="cajon-cuerpo">
+    <div id="lista-trabajos"></div>
+  </div>
+  <div class="cajon-pie">
+    <button type="button" class="btn" id="btn-carpeta">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2.5h8a1.5 1.5 0 0 1 1.5 1.5v7.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>
+      Abrir carpeta
+    </button>
+  </div>
+</div>
+
+<div id="toast" class="oculto" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const urlSegura = u => {
+    const s = String(u == null ? '' : u).trim();
+    if (!s) return '';
+    try {
+      const x = new URL(s, location.href);
+      if (x.protocol === 'http:' || x.protocol === 'https:') return x.href;
+    } catch (e) {}
+    return '';
+  };
+  async function api(ruta, opciones) {
+    const r = await fetch(ruta, opciones);
+    let j = null;
+    try { const t = await r.text(); try { j = JSON.parse(t); } catch (e) { j = null; } } catch (e) {}
+    if (!r.ok) {
+      const msg = j && typeof j === 'object' && !Array.isArray(j) && j.error ? String(j.error) : ('Error ' + r.status);
+      throw new Error(msg);
+    }
+    return j;
+  }
+  const normalizarSubs = j => {
+    const a = Array.isArray(j) ? j : (j && typeof j === 'object' && Array.isArray(j.subs) ? j.subs : []);
+    return a.filter(s => s && typeof s === 'object');
+  };
+  const normalizarVideos = j => {
+    const a = Array.isArray(j) ? j : (j && typeof j === 'object' && Array.isArray(j.videos) ? j.videos : []);
+    return a.filter(v => v && typeof v === 'object' && v.id);
+  };
+
+  // Iconos
+  const svgDesc = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M4 19h16"/></svg>';
+  const svgAudio = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>';
+  const svgPlay = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5.5 10 6.5-10 6.5z"/></svg>';
+  const svgReloj = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+  const icoVideo = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><path d="m10 8.5 5.5 3.5L10 15.5z"/></svg>';
+  const icoCanal = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.8"/><path d="M17.5 14.2c2.1.7 3.5 2.7 3.5 5.1"/></svg>';
+  const icoBuscar = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
+  const icoDescarga = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M4 19h16"/></svg>';
+  const icoX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+
+  function iniciales(nombre) {
+    const partes = String(nombre || '?').trim().split(/\s+/).filter(Boolean);
+    if (!partes.length) return '?';
+    const a = partes.length > 1 ? partes[0][0] + partes[1][0] : partes[0].slice(0, 2);
+    return a.toUpperCase();
+  }
+  function estiloAvatar(nombre) {
+    let h = 0;
+    const s = String(nombre || '');
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    const hue = h % 360;
+    return 'background:hsl(' + hue + ' 62% 78%);color:hsl(' + hue + ' 48% 22%)';
+  }
+  function avatarHTML(nombre, clase) {
+    return '<span class="avatar' + (clase ? ' ' + clase : '') + '" style="' + estiloAvatar(nombre) + '" aria-hidden="true">' + esc(iniciales(nombre)) + '</span>';
+  }
+  function hace(fecha) {
+    const t = Date.parse(fecha);
+    if (isNaN(t)) return '';
+    const s = Math.max(0, (Date.now() - t) / 1000);
+    if (s < 60) return 'hace un momento';
+    if (s < 3600) return 'hace ' + Math.floor(s / 60) + ' min';
+    if (s < 86400) return 'hace ' + Math.floor(s / 3600) + ' h';
+    if (s < 86400 * 30) return 'hace ' + Math.floor(s / 86400) + (Math.floor(s / 86400) === 1 ? ' día' : ' días');
+    try { return new Date(t).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; }
+  }
+
+  // Tema
+  const html = document.documentElement;
+  $('btn-tema').addEventListener('click', () => {
+    const nuevo = html.getAttribute('data-tema') === 'oscuro' ? 'claro' : 'oscuro';
+    html.setAttribute('data-tema', nuevo);
+    try { localStorage.setItem('vista-tema', nuevo); } catch (e) {}
+  });
+
+  // Toast
+  let toastTimer = null;
+  function ocultarToast() {
+    const t = $('toast');
+    t.className = 'oculto';
+    t.innerHTML = '';
+  }
+  function toast(texto, tipo, accion) {
+    const t = $('toast');
+    if (!t) return;
+    t.innerHTML = '';
+    t.className = tipo ? tipo : '';
+    const span = document.createElement('span');
+    span.textContent = String(texto == null ? '' : texto);
+    t.appendChild(span);
+    if (accion && accion.texto) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'toast-accion';
+      b.textContent = accion.texto;
+      b.addEventListener('click', e => {
+        e.stopPropagation();
+        if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+        ocultarToast();
+        if (accion.onClick) accion.onClick();
+      });
+      t.appendChild(b);
+    }
+    if (toastTimer) clearTimeout(toastTimer);
+    const dur = accion && accion.duracion ? accion.duracion : 3000;
+    toastTimer = setTimeout(() => { toastTimer = null; ocultarToast(); }, dur);
+  }
+
+  // Estado
+  const videosPorId = new Map();
+  function cargarLuego() {
+    try {
+      const a = JSON.parse(localStorage.getItem('vista-luego') || '[]');
+      return Array.isArray(a) ? a.filter(v => v && typeof v === 'object' && v.id) : [];
+    } catch (e) { return []; }
+  }
+  function guardarLuego() {
+    try { localStorage.setItem('vista-luego', JSON.stringify(estado.luego)); } catch (e) {}
+  }
+  const estado = {
+    subs: [], videos: [], busqueda: [], seccion: 'inicio', anterior: 'inicio',
+    feedCargado: false, cargandoFeed: false, feedError: '',
+    filtro: 'todo', limite: 48, canal: null, canalSubs: null,
+    filtroCanales: '', luego: cargarLuego()
+  };
+  let feedSucio = true, tokenFeed = 0;
+  const esLuego = id => estado.luego.some(v => String(v.id) === String(id));
+
+  function tarjetaHTML(v, opts) {
+    opts = opts || {};
+    const id = String(v.id || '');
+    const titulo = String(v.title || 'Sin título');
+    const canal = String(v.channel || 'Canal');
+    const canalId = String(v.channelId || '');
+    const f = hace(v.published);
+    const t = urlSegura(v.thumb);
+    const img = t ? '<img loading="lazy" alt="" src="' + esc(t) + '">' : '';
+    videosPorId.set(id, v);
+    if (opts.compacta) {
+      return '<article class="tarjeta compacta" data-id="' + esc(id) + '" data-titulo="' + esc(titulo) + '" tabindex="0" role="button" aria-label="' + esc(titulo) + '">' +
+        '<div class="thumb">' + img + '</div>' +
+        '<div class="info"><div class="info-texto"><div class="titulo">' + esc(titulo) + '</div>' +
+        '<div class="meta">' + esc(canal) + '</div></div></div></article>';
+    }
+    const marcado = esLuego(id) ? ' activo' : '';
+    return '<article class="tarjeta" data-id="' + esc(id) + '" data-titulo="' + esc(titulo) + '" tabindex="0" role="button" aria-label="' + esc(titulo) + '">' +
+      '<div class="thumb">' + img +
+      '<div class="acciones">' +
+      '<button type="button" class="accion" data-ver="' + esc(id) + '" title="Ver" aria-label="Ver">' + svgPlay + '</button>' +
+      '<button type="button" class="accion" data-bajar="' + esc(id) + '" title="Descargar" aria-label="Descargar">' + svgDesc + '</button>' +
+      '<button type="button" class="accion' + marcado + '" data-luego="' + esc(id) + '" title="Ver después" aria-label="Ver después" aria-pressed="' + (esLuego(id) ? 'true' : 'false') + '">' + svgReloj + '</button>' +
+      '<button type="button" class="accion" data-audio="' + esc(id) + '" title="Solo audio" aria-label="Solo audio">' + svgAudio + '</button>' +
+      '</div></div>' +
+      '<div class="info">' + avatarHTML(canal) +
+      '<div class="info-texto"><div class="titulo">' + esc(titulo) + '</div>' +
+      '<div class="meta"><span class="canal-link" data-canal-id="' + esc(canalId) + '" data-nombre="' + esc(canal) + '">' + esc(canal) + '</span>' + (f ? ' · ' + esc(f) : '') + '</div></div></div>' +
+      (opts.quitar ? '<button type="button" class="btn quitar-luego" data-quitar-luego="' + esc(id) + '" style="margin:0 12px 12px">Quitar</button>' : '') +
+      '</article>';
+  }
+
+  function esqueletoHTML() {
+    let s = '';
+    for (let i = 0; i < 12; i++) {
+      s += '<div class="tarjeta esqueleto"><div class="thumb"></div><div class="info"><div class="info-texto"><div class="sk-line"></div><div class="sk-line corta"></div></div></div></div>';
+    }
+    return '<div class="grid">' + s + '</div>';
+  }
+
+  function ordenarVideos(lista) {
+    return lista.slice().sort((a, b) => (Date.parse(b.published) || 0) - (Date.parse(a.published) || 0));
+  }
+
+  function canalesDeVideos(videos) {
+    const grupos = new Map();
+    for (const v of videos) {
+      const clave = String(v.channelId || v.channel || 'canal');
+      const nombre = String(v.channel || (estado.subs.find(s => s && s.id === v.channelId) || {}).name || 'Canal');
+      const t = Date.parse(v.published) || 0;
+      if (!grupos.has(clave)) grupos.set(clave, { id: String(v.channelId || ''), nombre, ultimo: t });
+      else if (t > grupos.get(clave).ultimo) grupos.get(clave).ultimo = t;
+    }
+    return [...grupos.values()].sort((a, b) => b.ultimo - a.ultimo).slice(0, 20);
+  }
+
+  function pintarInicio() {
+    const cont = $('p-inicio');
+    if (!estado.subs.length) {
+      cont.innerHTML = '<div class="vacio"><div class="ico">' + icoCanal + '</div>' +
+        '<h3>Trae tus suscripciones</h3>' +
+        '<p>Abre Vista en tu celular o tele y sincroniza, o importa tu archivo de suscripciones.</p>' +
+        '<div class="vacio-acciones">' +
+        '<button type="button" class="btn principal" data-accion="sincronizar">Sincronizar con mi celular o tele</button>' +
+        '<button type="button" class="btn" data-accion="importar">Importar archivo</button>' +
+        '<button type="button" class="btn" data-accion="buscar">Buscar un video</button>' +
+        '</div></div>';
+      return;
+    }
+    if ((estado.cargandoFeed || !estado.feedCargado) && !estado.feedError && !estado.videos.length) {
+      cont.innerHTML = esqueletoHTML();
+      return;
+    }
+    if (estado.feedError && !estado.videos.length) {
+      cont.innerHTML = '<div class="vacio"><div class="ico">' + icoVideo + '</div><h3>No se pudieron cargar las novedades</h3><p>' + esc(estado.feedError) + '</p>' +
+        '<div class="vacio-acciones"><button type="button" class="btn principal" data-accion="reintentar">Reintentar</button></div></div>';
+      return;
+    }
+    const todos = ordenarVideos(estado.videos);
+    const canales = canalesDeVideos(todos);
+    const ahora = Date.now();
+    const filtrados = todos.filter(v => {
+      if (estado.filtro === 'todo') return true;
+      const t = Date.parse(v.published);
+      if (isNaN(t)) return false;
+      const h = (ahora - t) / 3600000;
+      return estado.filtro === 'hoy' ? h <= 24 : h <= 24 * 7;
+    });
+    const fila = canales.map(c => {
+      const nuevo = (ahora - c.ultimo) <= 24 * 3600000;
+      const nombreCorto = c.nombre.length > 18 ? c.nombre.slice(0, 17) + '…' : c.nombre;
+      return '<button type="button" class="canal-chip" data-canal-id="' + esc(c.id) + '" data-nombre="' + esc(c.nombre) + '" title="' + esc(c.nombre) + '">' +
+        avatarHTML(c.nombre, 'mini') +
+        '<span class="nombre">' + esc(nombreCorto) + '</span>' +
+        (nuevo ? '<span class="punto" title="Video nuevo"></span>' : '') +
+        '</button>';
+    }).join('');
+    const chips = [['todo', 'Todo'], ['hoy', 'Hoy'], ['semana', 'Esta semana']].map(([k, txt]) =>
+      '<button type="button" class="chip' + (estado.filtro === k ? ' activo' : '') + '" data-filtro="' + k + '">' + txt + '</button>'
+    ).join('');
+    const visibles = filtrados.slice(0, estado.limite);
+    const tarjetas = visibles.map(v => tarjetaHTML(v)).join('');
+    const mas = filtrados.length > estado.limite ? '<button type="button" class="btn" id="btn-mas">Mostrar más</button>' : '';
+    const sinVideos = !todos.length ? '<div class="vacio"><div class="ico">' + icoVideo + '</div><h3>Sin novedades por ahora</h3><p>Cuando tus canales publiquen algo nuevo, aparecerá aquí.</p></div>' :
+      (!filtrados.length ? '<div class="vacio"><div class="ico">' + icoVideo + '</div><h3>Sin videos en este periodo</h3><p>Prueba con otro filtro.</p></div>' : '');
+    cont.innerHTML =
+      '<div id="canales-fila" class="canales-fila">' + fila + '</div>' +
+      '<div id="chips" class="chips" role="tablist">' + chips + '</div>' +
+      '<div id="cuadricula" class="grid cuadricula">' + tarjetas + '</div>' +
+      sinVideos + mas;
+  }
+
+  async function cargarFeed() {
+    const mi = ++tokenFeed;
+    estado.cargandoFeed = true;
+    estado.feedError = '';
+    if (estado.seccion === 'inicio') pintarInicio();
+    try {
+      const j = await api('/api/feed');
+      if (mi === tokenFeed) {
+        estado.videos = ordenarVideos(normalizarVideos(j));
+        estado.feedCargado = true;
+        feedSucio = false;
+      }
+    } catch (e) {
+      if (mi === tokenFeed) {
+        estado.feedCargado = true;
+        estado.feedError = (e && e.message) ? String(e.message) : 'No se pudieron cargar las novedades';
+      }
+    }
+    if (mi !== tokenFeed) return;
+    estado.cargandoFeed = false;
+    if (estado.seccion === 'inicio') pintarInicio();
+    else if (estado.seccion === 'subs') renderSubsDer();
+    else if (estado.seccion === 'canal') pintarCanal();
+  }
+
+  function invalidarFeed() {
+    tokenFeed++;
+    estado.videos = [];
+    estado.feedCargado = false;
+    estado.cargandoFeed = false;
+    estado.feedError = '';
+    feedSucio = true;
+  }
+  // Suscripciones
+  async function cargarSubs() {
+    try {
+      const j = await api('/api/subs');
+      estado.subs = normalizarSubs(j);
+    } catch (e) {
+      estado.subs = [];
+    }
+  }
+
+  function pintarListaCanales() {
+    const zona = $('lista-canales');
+    const q = String($('filtro-canales').value || '').trim().toLowerCase();
+    const lista = estado.subs.filter(s => {
+      const nombre = String(s.name || s.id || 'Canal');
+      return !q || nombre.toLowerCase().includes(q);
+    });
+    if (!estado.subs.length) {
+      zona.innerHTML = '<div class="vacio chico"><p>Importa un archivo o sincroniza con Vista en tu celular o tele.</p></div>';
+      return;
+    }
+    if (!lista.length) {
+      zona.innerHTML = '<div class="vacio chico"><p>No hay canales que coincidan.</p></div>';
+      return;
+    }
+    zona.innerHTML = lista.map(s => {
+      const nombre = String(s.name || s.id || 'Canal');
+      const id = String(s.id || '');
+      const activo = estado.canalSubs && String(estado.canalSubs.id) === id ? ' activo' : '';
+      return '<div class="canal' + activo + '" data-canal="' + esc(id) + '" data-nombre="' + esc(nombre) + '" tabindex="0" role="button" aria-label="' + esc(nombre) + '">' +
+        avatarHTML(nombre, 'mini') +
+        '<span class="canal-nombre">' + esc(nombre) + '</span>' +
+        '<button type="button" class="quitar" data-quitar="' + esc(id) + '" title="Dejar de seguir" aria-label="Dejar de seguir">' + icoX + '</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  function renderSubsDer() {
+    const zona = $('subs-der');
+    if (!zona) return;
+    if (!estado.subs.length) {
+      zona.innerHTML = '<div class="vacio"><div class="ico">' + icoVideo + '</div><h3>Sin videos todavía</h3><p>Cuando sigas canales, aquí verás sus videos recientes.</p></div>';
+      return;
+    }
+    let videos = estado.videos;
+    if (estado.canalSubs) {
+      videos = videos.filter(v => String(v.channelId || '') === String(estado.canalSubs.id || '') || String(v.channel || '') === String(estado.canalSubs.nombre || ''));
+    }
+    videos = ordenarVideos(videos);
+    if (!videos.length) {
+      zona.innerHTML = '<h2>' + esc(estado.canalSubs ? estado.canalSubs.nombre : 'Videos recientes') + '</h2>' +
+        '<div class="vacio chico"><div class="ico">' + icoVideo + '</div><h3>' + (estado.cargandoFeed || !estado.feedCargado ? 'Cargando videos...' : 'Sin videos recientes') + '</h3></div>';
+      return;
+    }
+    zona.innerHTML = '<h2>' + esc(estado.canalSubs ? estado.canalSubs.nombre : 'Videos recientes') + '</h2>' +
+      '<div class="grid">' + videos.slice(0, 48).map(v => tarjetaHTML(v)).join('') + '</div>';
+  }
+
+  function pintarSubs() {
+    const conteo = $('subs-conteo');
+    if (conteo) conteo.textContent = estado.subs.length ? (estado.subs.length + (estado.subs.length === 1 ? ' canal' : ' canales')) : 'Sin canales todavía';
+    pintarListaCanales();
+    renderSubsDer();
+  }
+
+  function seleccionarCanalSubs(id, nombre) {
+    estado.canalSubs = { id: id || '', nombre: nombre || '' };
+    pintarListaCanales();
+    renderSubsDer();
+  }
+
+  let pendienteQuitar = null;
+  async function ejecutarQuitar(id) {
+    try {
+      await api('/api/subs?id=' + encodeURIComponent(id), { method: 'DELETE' });
+      if (estado.canalSubs && String(estado.canalSubs.id) === String(id)) estado.canalSubs = null;
+      if (estado.canal && String(estado.canal.id) === String(id)) estado.canal = null;
+      invalidarFeed();
+      await cargarSubs();
+      if (estado.seccion === 'subs') pintarSubs();
+      else pintarListaCanales();
+      if (estado.seccion === 'canal' && !estado.canal) ir('inicio');
+      else if (estado.seccion === 'inicio') {
+        if (estado.subs.length) cargarFeed(); else pintarInicio();
+      }
+    } catch (e) {
+      toast((e && e.message) || 'No se pudo quitar la suscripción', 'error');
+    }
+  }
+
+  function intentarQuitarSub(id) {
+    const sub = estado.subs.find(s => String(s.id) === String(id));
+    const nombre = sub ? String(sub.name || sub.id) : 'este canal';
+    if (pendienteQuitar) {
+      clearTimeout(pendienteQuitar.timer);
+      const p = pendienteQuitar;
+      pendienteQuitar = null;
+      ejecutarQuitar(p.id);
+    }
+    pendienteQuitar = {
+      id: id,
+      timer: setTimeout(() => {
+        const p = pendienteQuitar;
+        pendienteQuitar = null;
+        if (p) ejecutarQuitar(p.id);
+      }, 5000)
+    };
+    toast('Dejaste de seguir a ' + nombre, '', {
+      texto: 'Deshacer', duracion: 5000,
+      onClick: () => {
+        if (pendienteQuitar) { clearTimeout(pendienteQuitar.timer); pendienteQuitar = null; }
+      }
+    });
+  }
+
+  function abrirImportar() { $('importar').click(); }
+  $('btn-importar').addEventListener('click', abrirImportar);
+  $('importar').addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const esZip = /\.zip$/i.test(file.name);
+      const r = esZip
+        ? await api('/api/import-zip', { method: 'POST', body: await file.arrayBuffer() })
+        : await api('/api/import', { method: 'POST', body: await file.text() });
+      const nuevos = r && typeof r === 'object' && !Array.isArray(r) ? (Number(r.nuevos) || 0) : 0;
+      toast('Listo: ' + nuevos + (nuevos === 1 ? ' canal nuevo' : ' canales nuevos'), 'exito');
+      invalidarFeed();
+      await cargarSubs();
+      pintarSubs();
+      if (estado.seccion === 'inicio') cargarFeed();
+      else if (estado.seccion === 'subs') cargarFeed();
+      else if (estado.seccion === 'canal') pintarCanal();
+    } catch (err) {
+      toast((err && err.message) || 'No se pudo importar el archivo', 'error');
+    }
+  });
+
+  // Ver después
+  function toggleLuego(id) {
+    const sid = String(id || '');
+    if (!sid) return;
+    if (esLuego(sid)) {
+      estado.luego = estado.luego.filter(v => String(v.id) !== sid);
+      toast('Quitado de Ver después');
+    } else {
+      const v = videosPorId.get(sid) || (repVideo && String(repVideo.id) === sid ? repVideo : null) || { id: sid, title: repTitulo || 'Video', channel: '' };
+      estado.luego.push({
+        id: sid, title: String(v.title || 'Video'), channel: String(v.channel || ''),
+        channelId: v.channelId || '', thumb: v.thumb || '', published: v.published || ''
+      });
+      toast('Agregado a Ver después');
+    }
+    guardarLuego();
+    document.querySelectorAll('[data-luego]').forEach(b => {
+      const on = esLuego(b.dataset.luego);
+      b.classList.toggle('activo', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (estado.seccion === 'luego') pintarLuego();
+    if (estado.seccion === 'canal') {
+      // solo actualizar botones; no es necesario repintar
+    }
+  }
+  function quitarDeLuego(id) {
+    estado.luego = estado.luego.filter(v => String(v.id) !== String(id));
+    guardarLuego();
+    toast('Quitado de Ver después');
+    document.querySelectorAll('[data-luego]').forEach(b => {
+      const on = esLuego(b.dataset.luego);
+      b.classList.toggle('activo', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (estado.seccion === 'luego') pintarLuego();
+  }
+  function pintarLuego() {
+    const cont = $('p-luego');
+    const lista = estado.luego;
+    if (!lista.length) {
+      cont.innerHTML = '<div class="cabecera"><div><h1>Ver después</h1><p>Guarda videos para verlos cuando quieras.</p></div></div>' +
+        '<div class="vacio"><div class="ico">' + svgReloj + '</div><h3>Tu lista está vacía</h3>' +
+        '<p>Toca el botón «Ver después» en cualquier tarjeta para guardar un video aquí.</p>' +
+        '<div class="vacio-acciones"><button type="button" class="btn principal" data-ir-inicio="1">Ir a Inicio</button></div></div>';
+      const b = cont.querySelector('[data-ir-inicio]');
+      if (b) b.addEventListener('click', () => ir('inicio'));
+      return;
+    }
+    cont.innerHTML = '<div class="cabecera"><div><h1>Ver después</h1><p>' + lista.length + (lista.length === 1 ? ' video guardado' : ' videos guardados') + '</p></div></div>' +
+      '<div class="grid">' + lista.map(v => tarjetaHTML(v, { quitar: true })).join('') + '</div>';
+  }
+
+  // Vista de canal
+  function abrirCanal(id, nombre) {
+    estado.canal = { id: String(id || ''), nombre: String(nombre || 'Canal') };
+    mostrarPantalla('canal');
+    pintarCanal();
+  }
+  function pintarCanal() {
+    if (!estado.canal) return;
+    $('canal-nombre').textContent = estado.canal.nombre;
+    $('canal-avatar').outerHTML = avatarHTML(estado.canal.nombre, 'grande').replace('<span ', '<span id="canal-avatar" ');
+    let videos = estado.videos.filter(v => {
+      if (estado.canal.id && String(v.channelId || '') === estado.canal.id) return true;
+      return String(v.channel || '') === estado.canal.nombre;
+    });
+    videos = ordenarVideos(videos);
+    const zona = $('cuadricula-canal');
+    if (!videos.length) {
+      zona.innerHTML = '<div class="vacio"><div class="ico">' + icoVideo + '</div><h3>Sin videos de este canal</h3><p>Cuando publique algo nuevo, aparecerá aquí.</p></div>';
+      return;
+    }
+    zona.innerHTML = videos.map(v => tarjetaHTML(v)).join('');
+  }
+  $('canal-volver').addEventListener('click', () => ir('inicio'));
+  $('canal-quitar').addEventListener('click', () => {
+    if (estado.canal && estado.canal.id) intentarQuitarSub(estado.canal.id);
+  });
+
+  // Buscar
+  function pintarBusqueda() {
+    const zona = $('buscar-zona');
+    const videos = estado.busqueda;
+    if (!videos.length) {
+      zona.innerHTML = '<div class="vacio"><div class="ico">' + icoBuscar + '</div><h3>Sin resultados</h3><p>Prueba con otras palabras.</p></div>';
+      return;
+    }
+    zona.innerHTML = '<div class="grid">' + videos.map(v => tarjetaHTML(v)).join('') + '</div>';
+  }
+  let tokenBusqueda = 0;
+  async function buscar() {
+    const q = $('enlace').value.trim();
+    mostrarPantalla('buscar');
+    const zona = $('buscar-zona');
+    const mi = ++tokenBusqueda;
+    if (!q) {
+      estado.busqueda = [];
+      zona.innerHTML = '<div class="vacio"><div class="ico">' + icoBuscar + '</div><h3>Escribe algo para buscar</h3><p>Puedes buscar por tema, canal o título.</p></div>';
+      return;
+    }
+    zona.innerHTML = '<div class="vacio"><div class="ico">' + icoBuscar + '</div><h3>Buscando...</h3><p>Consultando YouTube.</p></div>';
+    estado.busqueda = [];
+    try {
+      const j = await api('/api/buscar?q=' + encodeURIComponent(q));
+      if (mi !== tokenBusqueda) return;
+      estado.busqueda = normalizarVideos(j);
+      pintarBusqueda();
+    } catch (e) {
+      if (mi !== tokenBusqueda) return;
+      zona.innerHTML = '<div class="vacio"><div class="ico">' + icoBuscar + '</div><h3>No se pudo buscar</h3><p>' + esc((e && e.message) || 'Intenta de nuevo.') + '</p></div>';
+    }
+  }
+  // Navegación
+  function mostrarPantalla(s) {
+    estado.seccion = s;
+    document.querySelectorAll('.pantalla').forEach(x => x.classList.toggle('activa', x.id === 'p-' + s));
+    const tabKey = s === 'canal' ? 'inicio' : (s === 'ver' ? '' : s);
+    document.querySelectorAll('[data-ir]').forEach(b => {
+      const on = b.dataset.ir === tabKey;
+      b.classList.toggle('activo', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+
+  function ir(s) {
+    if (s !== 'ver' && $('p-ver').classList.contains('activa')) limpiarTeatro();
+    if (!['inicio', 'subs', 'buscar', 'luego'].includes(s)) s = 'inicio';
+    if (s === 'inicio') estado.canal = null;
+    mostrarPantalla(s);
+    if (s === 'subs') {
+      pintarSubs();
+      if (estado.subs.length && (feedSucio || !estado.feedCargado)) cargarFeed();
+    } else if (s === 'luego') {
+      pintarLuego();
+    } else if (s === 'inicio') {
+      if (!estado.subs.length) pintarInicio();
+      else if (feedSucio || !estado.feedCargado) cargarFeed();
+      else pintarInicio();
+    } else if (s === 'buscar') {
+      pintarBusqueda();
+    }
+  }
+  document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => ir(b.dataset.ir)));
+
+  // Sincronizar
+  let sincronizando = false;
+  async function sincronizar() {
+    if (sincronizando) return;
+    sincronizando = true;
+    try {
+      const r = await api('/api/sincronizar', { method: 'POST' });
+      const obj = r && typeof r === 'object' && !Array.isArray(r) ? r : {};
+      const aparatos = Number(obj.aparatos) || 0;
+      const nuevos = Number(obj.nuevos) || 0;
+      if (aparatos > 0) toast('Listo: ' + nuevos + (nuevos === 1 ? ' canal nuevo' : ' canales nuevos') + ' de ' + aparatos + (aparatos === 1 ? ' aparato' : ' aparatos'), 'exito');
+      else toast('No encontré aparatos con Vista abierta en esta red Wi-Fi. Abre Vista en el celular o la tele (misma red) o usa «Importar archivo».', 'error');
+      invalidarFeed();
+      await cargarSubs();
+      if (estado.seccion === 'subs') {
+        pintarSubs();
+        cargarFeed();
+      } else if (estado.seccion === 'inicio') {
+        pintarListaCanales();
+        cargarFeed();
+      } else if (estado.seccion === 'canal') {
+        pintarCanal();
+      } else {
+        pintarListaCanales();
+      }
+    } catch (e) {
+      toast((e && e.message) || 'No se pudo sincronizar', 'error');
+    } finally {
+      sincronizando = false;
+    }
+  }
+  $('btn-sincronizar').addEventListener('click', sincronizar);
+  $('btn-sincronizar2').addEventListener('click', sincronizar);
+  $('filtro-canales').addEventListener('input', pintarListaCanales);
+
+  // Descargas
+  let tmpoJobs = null, cajonAbierto = false;
+  function iniciarSondeo() {
+    if (tmpoJobs) return;
+    tmpoJobs = setInterval(() => { cargarTrabajos(true); }, 1200);
+  }
+  function detenerSondeo() {
+    if (tmpoJobs) { clearInterval(tmpoJobs); tmpoJobs = null; }
+  }
+  async function descargar(v, tipo) {
+    const id = extraerId(v) || String(v == null ? '' : v).trim();
+    if (!id) { toast('Enlace de YouTube no válido', 'error'); return null; }
+    try {
+      const r = await api('/api/descargar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ v: id, tipo: tipo || 'video' })
+      });
+      toast('Descarga iniciada', 'exito');
+      iniciarSondeo();
+      cargarTrabajos(!cajonAbierto);
+      return r;
+    } catch (e) {
+      toast((e && e.message) || 'No se pudo descargar', 'error');
+      return null;
+    }
+  }
+  function pintarTrabajos(trabajos) {
+    const zona = $('lista-trabajos');
+    if (!zona) return;
+    if (!trabajos.length) {
+      zona.innerHTML = '<div class="vacio chico"><div class="ico">' + icoDescarga + '</div><h3>Sin descargas todavía</h3><p>Descarga un video o solo el audio desde cualquier tarjeta.</p></div>';
+      return;
+    }
+    const lista = trabajos.slice().reverse();
+    zona.innerHTML = lista.map(t => {
+      const pct = Math.max(0, Math.min(100, Number(t.pct) || 0));
+      const estadoT = t.estado === 'listo' ? 'listo' : t.estado === 'error' ? 'error' : 'bajando';
+      const txtEstado = estadoT === 'listo' ? 'Listo' : estadoT === 'error' ? 'Error' : 'Bajando';
+      const nombre = String(t.titulo || t.archivo || t.v || 'Video');
+      const tipo = t.tipo === 'audio' ? 'Solo audio' : t.tipo === 'vivo' ? 'Grabación en vivo' : 'Video';
+      return '<div class="trabajo ' + estadoT + '">' +
+        '<div class="trabajo-linea"><span class="trabajo-nombre">' + esc(nombre) + '</span>' +
+        '<span class="trabajo-estado ' + estadoT + '">' + txtEstado + '</span>' +
+        '<span class="trabajo-pct">' + (estadoT === 'error' ? '' : Math.round(pct) + '%') + '</span></div>' +
+        '<div class="barra"><span style="width:' + pct + '%"></span></div>' +
+        '<div class="trabajo-detalle">' + esc(tipo) + (t.archivo ? ' · ' + esc(String(t.archivo)) : '') + '</div>' +
+        (estadoT === 'error' && t.detalle ? '<div class="trabajo-detalle error">' + esc(String(t.detalle)) + '</div>' : '') +
+        '</div>';
+    }).join('');
+  }
+  async function cargarTrabajos(silencio) {
+    try {
+      const j = await api('/api/jobs');
+      const trabajos = Array.isArray(j) ? j.filter(x => x && typeof x === 'object')
+        : (j && typeof j === 'object' && Array.isArray(j.jobs) ? j.jobs.filter(x => x && typeof x === 'object') : []);
+      const bajando = trabajos.filter(t => t.estado === 'bajando').length;
+      $('cuenta-desc').textContent = String(bajando); $('cuenta-desc').style.display = bajando ? '' : 'none';
+      if (bajando > 0) iniciarSondeo(); else detenerSondeo();
+      if (!silencio || cajonAbierto) pintarTrabajos(trabajos);
+    } catch (e) {
+      detenerSondeo();
+      if (!silencio || cajonAbierto) {
+        const zona = $('lista-trabajos');
+        if (zona) zona.innerHTML = '<div class="vacio chico"><p>' + esc((e && e.message) || 'No se pudieron cargar las descargas.') + '</p></div>';
+      }
+    }
+  }
+  function abrirCajon() {
+    cajonAbierto = true;
+    const c = $('cajon-descargas');
+    c.classList.add('abierto');
+    c.setAttribute('aria-hidden', 'false');
+    cargarTrabajos(false);
+  }
+  function cerrarCajon() {
+    cajonAbierto = false;
+    const c = $('cajon-descargas');
+    c.classList.remove('abierto');
+    c.setAttribute('aria-hidden', 'true');
+  }
+  $('btn-descargas').addEventListener('click', () => { if (cajonAbierto) cerrarCajon(); else abrirCajon(); });
+  $('btn-cerrar-cajon').addEventListener('click', cerrarCajon);
+  $('btn-carpeta').addEventListener('click', async () => {
+    try { await api('/api/carpeta', { method: 'POST' }); }
+    catch (e) { toast((e && e.message) || 'No se pudo abrir la carpeta', 'error'); }
+  });
+
+  // Teatro
+  function extraerId(v) {
+    const s = String(v == null ? '' : v).trim();
+    if (/^[\w-]{11}$/.test(s)) return s;
+    const m = s.match(/(?:watch\?[^#]*\bv=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/);
+    return m ? m[1] : null;
+  }
+  let repId = null, repTitulo = '', repVideo = null, audioActivo = false, listaTeatro = [], cargaStream = 0;
+  const video = $('video'), audio = $('audio');
+
+  function sincronizarAudio() {
+    if (!audioActivo) return;
+    try { audio.playbackRate = video.playbackRate; audio.volume = video.volume; } catch (e) {}
+  }
+  video.addEventListener('play', () => {
+    if (!audioActivo) return;
+    sincronizarAudio();
+    try { audio.currentTime = video.currentTime; } catch (e) {}
+    const p = audio.play();
+    if (p && p.catch) p.catch(() => {});
+  });
+  video.addEventListener('pause', () => { if (audioActivo) { try { audio.pause(); } catch (e) {} } });
+  video.addEventListener('seeking', () => { if (audioActivo) { try { audio.currentTime = video.currentTime; } catch (e) {} } });
+  video.addEventListener('ratechange', () => { if (audioActivo) { try { audio.playbackRate = video.playbackRate; } catch (e) {} } });
+  video.addEventListener('volumechange', () => {
+    if (!audioActivo) return;
+    if (!video.muted) video.muted = true;
+    try { audio.volume = video.volume; if (audio.muted) audio.muted = false; } catch (e) {}
+  });
+  video.addEventListener('timeupdate', () => {
+    if (!audioActivo) return;
+    if (!audio.paused && Math.abs(video.currentTime - audio.currentTime) > 0.3) {
+      try { audio.currentTime = video.currentTime; } catch (e) {}
+    }
+  });
+
+  function pintarCola(lista) {
+    const cola = $('cola');
+    if (!lista || !lista.length) {
+      cola.innerHTML = '<p class="cola-vacia">No hay más videos.</p>';
+      return;
+    }
+    cola.innerHTML = lista.map(v => tarjetaHTML(v, { compacta: true })).join('');
+  }
+  function mostrarErrorRepro(msg) {
+    $('rep-cargando').classList.add('oculto');
+    video.classList.add('oculto');
+    try { video.pause(); } catch (e) {}
+    if (audioActivo) { try { audio.pause(); } catch (e) {} }
+    $('rep-error-msg').textContent = String(msg || 'No se pudo reproducir el video.');
+    $('rep-error').classList.remove('oculto');
+  }
+  async function cargarStream() {
+    const mi = ++cargaStream;
+    audioActivo = false;
+    video.onerror = null;
+    try { video.pause(); audio.pause(); } catch (e) {}
+    video.removeAttribute('src');
+    try { video.load(); } catch (e) {}
+    audio.removeAttribute('src');
+    try { audio.load(); } catch (e) {}
+    $('rep-cargando').classList.remove('oculto');
+    $('rep-error').classList.add('oculto');
+    video.classList.add('oculto');
+    try {
+      const r = await api('/api/stream?v=' + encodeURIComponent(repId));
+      if (mi !== cargaStream) return;
+      if (!r || typeof r !== 'object' || Array.isArray(r) || !r.url) throw new Error('No se pudo reproducir el video.');
+      if (r.title && !repTitulo) { repTitulo = String(r.title); $('rep-titulo').textContent = repTitulo; }
+      const urlVideo = urlSegura(r.url);
+      if (!urlVideo) throw new Error('No se pudo reproducir el video.');
+      const urlAudio = r.audio ? urlSegura(r.audio) : '';
+      if (urlAudio) {
+        audioActivo = true;
+        audio.src = urlAudio;
+        video.muted = true;
+        audio.volume = video.volume;
+        try { audio.load(); } catch (e) {}
+      } else {
+        video.muted = false;
+      }
+      video.src = urlVideo;
+      try { video.load(); } catch (e) {}
+      $('rep-cargando').classList.add('oculto');
+      video.classList.remove('oculto');
+      video.onerror = () => { if (mi === cargaStream) mostrarErrorRepro('No se pudo reproducir el video.'); };
+      const p = video.play();
+      if (p && p.catch) p.catch(() => {});
+      sincronizarAudio();
+    } catch (e) {
+      if (mi !== cargaStream) return;
+      mostrarErrorRepro((e && e.message) || 'No se pudo cargar el video.');
+    }
+  }
+  function listaActual() {
+    if (estado.seccion === 'ver') return listaTeatro;
+    if (estado.seccion === 'buscar') return estado.busqueda;
+    if (estado.seccion === 'luego') return estado.luego;
+    if (estado.seccion === 'canal' && estado.canal) {
+      return estado.videos.filter(v => (estado.canal.id && String(v.channelId || '') === estado.canal.id) || String(v.channel || '') === estado.canal.nombre);
+    }
+    return estado.videos;
+  }
+  function abrirTeatro(v, titulo, lista, origenForzado) {
+    const id = extraerId(v);
+    if (!id) { toast('Enlace de YouTube no válido', 'error'); return; }
+    if (estado.seccion !== 'ver') estado.anterior = origenForzado || estado.seccion;
+    repId = id;
+    const enMapa = videosPorId.get(id) || null;
+    repTitulo = String(titulo == null ? (enMapa ? (enMapa.title || '') : '') : titulo);
+    repVideo = enMapa || { id: id, title: repTitulo, channel: '' };
+    $('rep-titulo').textContent = repTitulo || 'Video';
+    $('rep-canal').textContent = repVideo.channel ? String(repVideo.channel) : '';
+    const botonLuego = $('rep-luego');
+    botonLuego.dataset.luego = id;
+    botonLuego.classList.toggle('activo', esLuego(id));
+    botonLuego.setAttribute('aria-pressed', esLuego(id) ? 'true' : 'false');
+    const origen = Array.isArray(lista) ? lista : listaActual();
+    listaTeatro = Array.isArray(origen) ? origen : [];
+    pintarCola(listaTeatro.filter(x => x && String(x.id) !== id));
+    mostrarPantalla('ver');
+    cargarStream();
+  }
+  function limpiarTeatro() {
+    cargaStream++;
+    video.onerror = null;
+    try { video.pause(); } catch (e) {}
+    video.removeAttribute('src');
+    try { video.load(); } catch (e) {}
+    try { audio.pause(); } catch (e) {}
+    audio.removeAttribute('src');
+    try { audio.load(); } catch (e) {}
+    audioActivo = false;
+    $('rep-cargando').classList.remove('oculto');
+    $('rep-error').classList.add('oculto');
+    video.classList.remove('oculto');
+  }
+  function cerrarTeatro() {
+    limpiarTeatro();
+    let destino = estado.anterior && estado.anterior !== 'ver' ? estado.anterior : 'inicio';
+    if (!['inicio', 'subs', 'buscar', 'luego', 'canal'].includes(destino)) destino = 'inicio';
+    if (destino === 'canal' && !estado.canal) destino = 'inicio';
+    mostrarPantalla(destino);
+    if (destino === 'inicio') {
+      if (estado.subs.length && (feedSucio || !estado.feedCargado)) cargarFeed();
+      else pintarInicio();
+    } else if (destino === 'subs') pintarSubs();
+    else if (destino === 'buscar') pintarBusqueda();
+    else if (destino === 'luego') pintarLuego();
+    else if (destino === 'canal') pintarCanal();
+  }
+  function alternarPantallaCompleta() {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else $('escena').requestFullscreen && $('escena').requestFullscreen();
+    } catch (e) {}
+  }
+  $('rep-volver').addEventListener('click', cerrarTeatro);
+  $('rep-reintentar').addEventListener('click', () => { cargarStream(); });
+  $('rep-descargar').addEventListener('click', () => { if (repId) descargar(repId, 'video'); });
+  $('rep-audio').addEventListener('click', () => { if (repId) descargar(repId, 'audio'); });
+  $('rep-vivo').addEventListener('click', () => { if (repId) descargar(repId, 'vivo'); });
+  $('rep-pantalla').addEventListener('click', alternarPantallaCompleta);
+  document.querySelectorAll('.vel').forEach(b => b.addEventListener('click', () => {
+    const vel = Number(b.dataset.vel) || 1;
+    try { video.playbackRate = vel; if (audioActivo) audio.playbackRate = vel; } catch (e) {}
+    document.querySelectorAll('.vel').forEach(x => x.classList.toggle('activo', x === b));
+  }));
+
+  // Enlace / busqueda
+  function ejecutarEnlace() {
+    const v = String($('enlace').value || '').trim();
+    if (!v) return;
+    if (extraerId(v)) abrirTeatro(v, '', null, 'inicio');
+    else buscar();
+  }
+  $('btn-buscar').addEventListener('click', ejecutarEnlace);
+  $('enlace').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    ejecutarEnlace();
+  });
+
+  // Delegacion de clics
+  document.addEventListener('click', e => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const ql = t.closest('[data-quitar-luego]');
+    if (ql) { e.preventDefault(); quitarDeLuego(ql.dataset.quitarLuego); return; }
+    const quitar = t.closest('[data-quitar]');
+    if (quitar) { e.preventDefault(); e.stopPropagation(); intentarQuitarSub(quitar.dataset.quitar); return; }
+    const accion = t.closest('[data-accion]');
+    if (accion) {
+      const a = accion.dataset.accion;
+      if (a === 'sincronizar') sincronizar();
+      else if (a === 'importar') abrirImportar();
+      else if (a === 'buscar') { $('enlace').focus(); }
+      else if (a === 'reintentar') cargarFeed();
+      return;
+    }
+    if (cajonAbierto && !t.closest('#cajon-descargas') && !t.closest('#btn-descargas')) cerrarCajon();
+    const ver = t.closest('[data-ver]');
+    if (ver) {
+      e.preventDefault();
+      const card = ver.closest('.tarjeta');
+      abrirTeatro(ver.dataset.ver, card ? card.dataset.titulo : '', null);
+      return;
+    }
+    const bajar = t.closest('[data-bajar]');
+    if (bajar) { e.preventDefault(); descargar(bajar.dataset.bajar, 'video'); return; }
+    const audioBtn = t.closest('[data-audio]');
+    if (audioBtn) { e.preventDefault(); descargar(audioBtn.dataset.audio, 'audio'); return; }
+    const luego = t.closest('[data-luego]');
+    if (luego) { e.preventDefault(); if (luego.dataset.luego) toggleLuego(luego.dataset.luego); return; }
+    const chip = t.closest('#chips [data-filtro]');
+    if (chip) { estado.filtro = chip.dataset.filtro; estado.limite = 48; pintarInicio(); return; }
+    const canalFila = t.closest('#canales-fila > *');
+    if (canalFila) { abrirCanal(canalFila.dataset.canalId, canalFila.dataset.nombre); return; }
+    const canalLink = t.closest('.canal-link');
+    if (canalLink) { e.preventDefault(); abrirCanal(canalLink.dataset.canalId, canalLink.dataset.nombre); return; }
+    const fila = t.closest('#lista-canales .canal');
+    if (fila) { seleccionarCanalSubs(fila.dataset.canal, fila.dataset.nombre); return; }
+    const mas = t.closest('#btn-mas');
+    if (mas) { estado.limite += 48; pintarInicio(); return; }
+    const card = t.closest('.tarjeta');
+    if (card && card.dataset.id) {
+      if (t.closest('button')) return;
+      abrirTeatro(card.dataset.id, card.dataset.titulo, null);
+      return;
+    }
+  });
+
+  // Teclado
+  document.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) || '';
+    const enCampo = /^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (e.target && e.target.isContentEditable);
+    if (e.key === 'Escape') {
+      if (cajonAbierto) { cerrarCajon(); return; }
+      if ($('p-ver').classList.contains('activa')) { cerrarTeatro(); return; }
+      if (!$('banner-enlace').classList.contains('oculto')) { ocultarBanner(); return; }
+    }
+    if ($('p-ver').classList.contains('activa') && !enCampo) {
+      if (e.key === ' ') {
+        e.preventDefault();
+        if (video.paused) { const p = video.play(); if (p && p.catch) p.catch(() => {}); } else video.pause();
+        return;
+      }
+      if (e.key === 'f' || e.key === 'F') { e.preventDefault(); alternarPantallaCompleta(); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); try { video.currentTime = Math.min(video.duration || 1e9, video.currentTime + 10); if (audioActivo) audio.currentTime = video.currentTime; } catch (err) {} return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); try { video.currentTime = Math.max(0, video.currentTime - 10); if (audioActivo) audio.currentTime = video.currentTime; } catch (err) {} return; }
+    }
+    if (e.key === '/' && !enCampo) { e.preventDefault(); $('enlace').focus(); $('enlace').select(); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && !enCampo && e.target && e.target.closest) {
+      const card = e.target.closest('.tarjeta');
+      if (card && e.target === card) { e.preventDefault(); abrirTeatro(card.dataset.id, card.dataset.titulo, null); return; }
+      const fila = e.target.closest('#lista-canales .canal');
+      if (fila && e.target === fila) { e.preventDefault(); seleccionarCanalSubs(fila.dataset.canal, fila.dataset.nombre); return; }
+    }
+  });
+
+  // Aviso de enlace copiado
+  let bannerEnlace = '';
+  const ofrecidos = new Set();
+  function ocultarBanner() {
+    $('banner-enlace').classList.add('oculto');
+    bannerEnlace = '';
+  }
+  async function revisarPortapapeles() {
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.readText) return;
+      const txt = await navigator.clipboard.readText();
+      const s = String(txt || '').trim();
+      if (!extraerId(s)) return;
+      if (ofrecidos.has(s)) return;
+      ofrecidos.add(s);
+      bannerEnlace = s;
+      $('banner-enlace').classList.remove('oculto');
+    } catch (e) {}
+  }
+  window.addEventListener('focus', revisarPortapapeles);
+  $('banner-ver').addEventListener('click', () => { const v = bannerEnlace; ocultarBanner(); if (v) abrirTeatro(v, '', null); });
+  $('banner-descargar').addEventListener('click', () => { const v = bannerEnlace; ocultarBanner(); if (v) descargar(v, 'video'); });
+  $('banner-cerrar').addEventListener('click', ocultarBanner);
+
+  // Versión
+  async function cargarVersion() {
+    try {
+      const v = await api('/api/version');
+      if (v && typeof v === 'object' && !Array.isArray(v) && v.actualizado === true) toast('Vista se actualizó', 'exito');
+    } catch (e) {}
+  }
+
+  // Inicio
+  (async function iniciar() {
+    await cargarSubs();
+    pintarSubs();
+    if (estado.subs.length) cargarFeed(); else pintarInicio();
+    cargarVersion();
+    cargarTrabajos(true);
+    revisarPortapapeles();
+    try {
+      const v = new URLSearchParams(location.search).get('v');
+      if (v && extraerId(v)) abrirTeatro(v, '', null, 'inicio');
+    } catch (e) {}
+  })();
+})();
+</script>
+</body>
+</html>
